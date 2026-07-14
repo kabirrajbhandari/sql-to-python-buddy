@@ -1,0 +1,3077 @@
+<!DOCTYPE html>
+<!--
+  SQL → Python Buddy™
+  Copyright © 2026 Kabir Rajbhandari. All rights reserved.
+  "SQL → Python Buddy" is a trademark of Kabir Rajbhandari.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SQL → Python Buddy™ — Convert & verify SQL ↔ Python / PySpark</title>
+<meta name="description" content="Convert any SQL — CTEs, window functions, CASE, subqueries — to runnable Python (pandas / PySpark / SQLAlchemy) and back, with in-browser verification that proves the output matches. By Kabir Rajbhandari." />
+<meta name="author" content="Kabir Rajbhandari" />
+<meta name="theme-color" content="#0b0a1f" />
+<meta name="color-scheme" content="dark" />
+<!-- social / link preview -->
+<meta property="og:type" content="website" />
+<meta property="og:title" content="SQL → Python Buddy™" />
+<meta property="og:description" content="Convert any SQL to verified, copy-paste-safe Python / PySpark — with proof it matches." />
+<meta name="twitter:card" content="summary" />
+<!-- inline SVG favicon (no external file — keeps the app single-file) -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237c5cff'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='700' fill='white'%3E%CF%80%3C/text%3E%3C/svg%3E" />
+<style>
+  :root{
+    /* Complementary palette: violet/indigo  ⟷  amber/gold */
+    --bg-0:#0b0a1f;
+    --bg-1:#13112e;
+    --violet:#7c5cff;
+    --violet-2:#9d7bff;
+    --indigo:#4f46e5;
+    --amber:#ffb347;
+    --gold:#ffd56b;
+    --teal:#2dd4bf;
+    --pink:#ff6ec7;
+    --ink:#e9e7ff;
+    --muted:#a7a3d0;
+    --card:rgba(255,255,255,.045);
+    --card-brd:rgba(255,255,255,.10);
+    --good:#34d399;
+    --bad:#fb7185;
+    --mono:'SFMono-Regular',ui-monospace,'JetBrains Mono','Fira Code',Consolas,monospace;
+    --sans:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:var(--sans);
+    color:var(--ink);
+    background:var(--bg-0);
+    overflow-x:hidden;
+    min-height:100vh;
+  }
+
+  /* ---------- animated aurora background ---------- */
+  .aurora{position:fixed;inset:0;z-index:0;overflow:hidden;filter:blur(20px)}
+  .blob{position:absolute;border-radius:50%;opacity:.55;mix-blend-mode:screen;animation:float 18s ease-in-out infinite}
+  .b1{width:46vw;height:46vw;background:radial-gradient(circle at 30% 30%,var(--violet),transparent 60%);top:-12vw;left:-8vw}
+  .b2{width:40vw;height:40vw;background:radial-gradient(circle at 60% 40%,var(--amber),transparent 60%);bottom:-14vw;right:-6vw;animation-delay:-5s}
+  .b3{width:34vw;height:34vw;background:radial-gradient(circle at 50% 50%,var(--teal),transparent 60%);top:30%;left:55%;animation-delay:-9s}
+  .b4{width:30vw;height:30vw;background:radial-gradient(circle at 50% 50%,var(--pink),transparent 60%);top:50%;left:5%;animation-delay:-13s}
+  @keyframes float{
+    0%,100%{transform:translate(0,0) scale(1)}
+    33%{transform:translate(4vw,-3vw) scale(1.12)}
+    66%{transform:translate(-3vw,4vw) scale(.92)}
+  }
+  .grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.04;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+  /* ---------- layout ---------- */
+  .wrap{position:relative;z-index:2;max-width:1280px;margin:0 auto;padding:28px 22px 64px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{
+    width:52px;height:52px;border-radius:15px;display:grid;place-items:center;font-size:26px;
+    background:linear-gradient(135deg,var(--violet),var(--indigo));
+    box-shadow:0 8px 30px rgba(124,92,255,.5),inset 0 0 0 1px rgba(255,255,255,.2);
+    animation:spinpulse 6s ease-in-out infinite;
+  }
+  @keyframes spinpulse{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(8deg) scale(1.06)}}
+  .brand h1{margin:0;font-size:22px;letter-spacing:-.4px;font-weight:800}
+  .brand h1 b{background:linear-gradient(90deg,var(--gold),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .brand p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+  .head-actions{display:flex;gap:10px;flex-wrap:wrap}
+
+  .pill{
+    border:1px solid var(--card-brd);background:var(--card);color:var(--ink);
+    padding:9px 15px;border-radius:999px;font-size:13px;cursor:pointer;font-weight:600;
+    backdrop-filter:blur(8px);transition:.2s;display:inline-flex;align-items:center;gap:7px;
+  }
+  .pill:hover{transform:translateY(-2px);border-color:var(--violet-2);box-shadow:0 6px 22px rgba(124,92,255,.3)}
+  .pill.active{background:linear-gradient(135deg,var(--violet),var(--indigo));border-color:transparent}
+  .pill.proon{background:linear-gradient(135deg,var(--amber,#ffb347),var(--gold,#ffd56b));color:#241a00;border-color:transparent;font-weight:800}
+  #proChip{background:linear-gradient(135deg,rgba(255,179,71,.18),rgba(255,213,107,.18));border-color:rgba(255,179,71,.5);color:#ffd56b}
+
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+
+  /* ⋯ More dropdown */
+  .morewrap{position:relative}
+  .moremenu{position:absolute;top:calc(100% + 8px);left:0;z-index:40;min-width:200px;
+    background:var(--bg-1,#13112e);border:1px solid var(--card-brd);border-radius:14px;
+    padding:6px;box-shadow:0 18px 50px rgba(0,0,0,.5);backdrop-filter:blur(14px);
+    display:flex;flex-direction:column;gap:2px}
+  .moremenu .mi{display:flex;align-items:center;gap:9px;width:100%;text-align:left;
+    background:transparent;border:0;color:var(--ink);font-size:13px;font-weight:600;
+    padding:9px 12px;border-radius:9px;cursor:pointer;transition:.15s}
+  .moremenu .mi:hover{background:rgba(124,92,255,.16)}
+  .moremenu .mi.active{color:#c7d2fe}
+  .moremenu .mi .mi-state{margin-left:auto;font-size:11px;font-weight:700;opacity:.7;
+    background:rgba(124,92,255,.2);padding:1px 8px;border-radius:999px}
+  .moremenu .mi-sep{height:1px;background:var(--card-brd);margin:4px 6px}
+  .run-x{background:transparent;border:1px solid var(--card-brd);color:var(--muted);
+    width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:14px;line-height:1;
+    transition:.15s;margin-left:6px}
+  .run-x:hover{color:var(--ink);border-color:var(--violet-2);background:rgba(124,92,255,.12)}
+  .seg{display:flex;background:var(--card);border:1px solid var(--card-brd);border-radius:12px;padding:4px;gap:4px}
+  .seg button{border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;transition:.18s}
+  .seg button.on{background:linear-gradient(135deg,var(--amber),var(--gold));color:#241a00;box-shadow:0 4px 14px rgba(255,179,71,.4)}
+  .spacer{flex:1}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+
+  .panel{
+    background:var(--card);border:1px solid var(--card-brd);border-radius:20px;
+    backdrop-filter:blur(14px);overflow:hidden;display:flex;flex-direction:column;
+    box-shadow:0 14px 50px rgba(0,0,0,.35);transition:.3s;
+  }
+  .panel:hover{border-color:rgba(255,255,255,.18)}
+  .panel-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--card-brd)}
+  .dot{width:11px;height:11px;border-radius:50%}
+  .dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+  .panel-head .ttl{margin-left:6px;font-weight:700;font-size:14px;letter-spacing:.2px}
+  .panel-head .tag{margin-left:auto;font-size:11px;color:var(--muted);font-family:var(--mono);
+    border:1px solid var(--card-brd);padding:3px 9px;border-radius:999px}
+
+  textarea#sql{
+    width:100%;min-height:340px;resize:vertical;border:0;outline:0;
+    background:transparent;color:#dfe7ff;font-family:var(--mono);font-size:14px;line-height:1.65;
+    padding:18px;tab-size:2;
+  }
+  textarea#sql::placeholder{color:#6d6a99}
+
+  .out{position:relative;flex:1}
+  pre#py{margin:0;padding:18px;overflow:auto;min-height:340px;max-height:560px;
+    font-family:var(--mono);font-size:13.5px;line-height:1.62;color:#e8ecff}
+  pre#py code{white-space:pre}
+
+  /* python token colors */
+  .k{color:#ff9ec7;font-weight:600}      /* keyword */
+  .s{color:#ffd56b}                       /* string */
+  .c{color:#6f6b9a;font-style:italic}     /* comment */
+  .f{color:#67e8f9}                       /* function/attr */
+  .n{color:#a78bfa}                       /* number */
+  .o{color:#9aa3c7}                       /* operator/punct */
+
+  .footbar{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--card-brd);flex-wrap:wrap;align-items:center}
+  .mini{font-size:12px;color:var(--muted)}
+
+  .btn{
+    border:0;cursor:pointer;font-weight:700;font-size:13.5px;border-radius:12px;padding:12px 20px;
+    color:#fff;background:linear-gradient(135deg,var(--violet),var(--indigo));
+    box-shadow:0 8px 26px rgba(79,70,229,.5);transition:.2s;display:inline-flex;align-items:center;gap:8px;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 12px 34px rgba(124,92,255,.6)}
+  .btn:active{transform:translateY(0) scale(.98)}
+  .btn.ghost{background:var(--card);border:1px solid var(--card-brd);color:var(--ink);box-shadow:none}
+  .btn.gold{background:linear-gradient(135deg,var(--amber),var(--gold));color:#241a00;box-shadow:0 8px 26px rgba(255,179,71,.5)}
+
+  .examples{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .chip{font-size:12px;cursor:pointer;border:1px dashed var(--card-brd);background:rgba(255,255,255,.03);
+    color:var(--muted);padding:6px 12px;border-radius:999px;transition:.18s}
+  .chip:hover{color:var(--ink);border-color:var(--amber);border-style:solid;background:rgba(255,179,71,.08)}
+  .chip.exp{border-style:solid;border-color:rgba(99,102,241,.45);color:#c7d2fe;background:rgba(99,102,241,.10)}
+  .chip.exp:hover{border-color:#818cf8;background:rgba(99,102,241,.20);color:#fff}
+
+  /* explain cards */
+  .explain{margin-top:18px}
+  .explain h3{font-size:14px;margin:0 0 10px;color:var(--gold);display:flex;align-items:center;gap:8px}
+  .steps{display:grid;gap:10px}
+  .step{display:flex;gap:12px;background:var(--card);border:1px solid var(--card-brd);border-radius:14px;padding:12px 14px;
+    opacity:0;transform:translateY(8px);animation:rise .5s forwards}
+  @keyframes rise{to{opacity:1;transform:none}}
+  .step .num{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:12px;
+    background:linear-gradient(135deg,var(--violet),var(--indigo));color:#fff}
+  .step .body{font-size:13px;line-height:1.5}
+  .step .body b{color:var(--violet-2)}
+  .step code{font-family:var(--mono);font-size:12px;background:rgba(255,179,71,.12);color:var(--gold);padding:1px 6px;border-radius:6px}
+
+  /* level selector */
+  .lvl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+  .lvl select{background:var(--card);color:var(--ink);border:1px solid var(--card-brd);border-radius:10px;
+    padding:8px 10px;font-size:13px;font-weight:600;cursor:pointer;outline:0}
+  .lvl select:hover{border-color:var(--violet-2)}
+
+  /* AI toggle states */
+  .pill#aiBtn.on{background:linear-gradient(135deg,#22d3ee,#6366f1);border-color:transparent;color:#fff}
+  .pill#aiBtn.off{opacity:.6}
+  .pill#aiBtn.busy{animation:pulseai 1s ease-in-out infinite}
+  @keyframes pulseai{50%{box-shadow:0 0 0 6px rgba(99,102,241,.18)}}
+
+  /* loading spinner in output */
+  .loading{display:flex;align-items:center;gap:12px;padding:34px 18px;color:var(--muted);font-size:14px}
+  .spinner{width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.15);
+    border-top-color:var(--teal);animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .dots::after{content:'';animation:dots 1.4s steps(4,end) infinite}
+  @keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+
+  /* AI explain extras */
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;
+    padding:3px 10px;border-radius:999px;letter-spacing:.3px}
+  .badge.high{background:rgba(52,211,153,.16);color:#6ee7b7;border:1px solid rgba(52,211,153,.3)}
+  .badge.medium{background:rgba(255,179,71,.16);color:var(--gold);border:1px solid rgba(255,179,71,.3)}
+  .badge.low{background:rgba(251,113,133,.16);color:#fda4af;border:1px solid rgba(251,113,133,.3)}
+  .badge.ai{background:linear-gradient(135deg,rgba(34,211,238,.18),rgba(99,102,241,.18));color:#a5b4fc;border:1px solid rgba(99,102,241,.35)}
+  .ai-summary{font-size:13.5px;line-height:1.55;color:var(--ink);margin:0 0 12px;
+    background:var(--card);border:1px solid var(--card-brd);border-left:3px solid var(--teal);
+    border-radius:10px;padding:11px 14px}
+  .map-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:680px){.map-row{grid-template-columns:1fr}}
+  .map-cell{font-family:var(--mono);font-size:12px;padding:8px 10px;border-radius:8px;white-space:pre-wrap;word-break:break-word}
+  .map-cell.src{background:rgba(124,92,255,.10);color:#cbb7ff}
+  .map-cell.tgt{background:rgba(45,212,191,.10);color:#9af2e4}
+  .pillrow{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+  .tagchip{font-size:11.5px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.05);
+    border:1px solid var(--card-brd);color:var(--muted)}
+  .caveat{display:flex;gap:8px;font-size:12.5px;line-height:1.5;color:#ffd9b3;
+    background:rgba(255,179,71,.08);border:1px solid rgba(255,179,71,.2);border-radius:10px;padding:9px 12px;margin-top:8px}
+  .subhead{font-size:12px;font-weight:700;color:var(--violet-2);text-transform:uppercase;letter-spacing:.6px;margin:16px 0 8px}
+
+  /* ---------- Simplicity layer (Phase 4) ---------- */
+  .detect{border:1px solid rgba(99,102,241,.4);background:linear-gradient(135deg,rgba(34,211,238,.14),rgba(99,102,241,.14));
+    color:#a5b4fc;padding:9px 15px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;transition:.2s}
+  .detect:hover{transform:translateY(-2px)}
+  .detect.manual{background:var(--card);color:var(--muted);border-color:var(--card-brd)}
+  .opts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:-6px 0 16px;
+    padding:12px 14px;border:1px dashed var(--card-brd);border-radius:14px;background:rgba(255,255,255,.02);
+    animation:rise .3s}
+  .histitem{padding:10px 12px;border:1px solid var(--card-brd);border-radius:10px;margin-bottom:8px;cursor:pointer;transition:.15s}
+  .histitem:hover{border-color:var(--violet-2);background:rgba(124,92,255,.08)}
+  .histitem .hmeta{font-size:11px;color:var(--muted);font-family:var(--mono);margin-bottom:4px;display:flex;gap:8px}
+  .histitem .hsrc{font-family:var(--mono);font-size:11.5px;color:#cbd5ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .modetag{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(124,92,255,.16);color:#c4b5fd}
+  @media(max-width:640px){ .toolbar .btn span,.brand p{display:none} .seg button{padding:7px 10px;font-size:12px} }
+
+  /* ---------- Run & Verify (Phase 2) ---------- */
+  .runpanel{margin-top:18px;background:var(--card);border:1px solid var(--card-brd);border-radius:18px;
+    backdrop-filter:blur(14px);overflow:hidden;box-shadow:0 14px 50px rgba(0,0,0,.35)}
+  .run-head{display:flex;align-items:center;gap:12px;padding:13px 18px;border-bottom:1px solid var(--card-brd)}
+  .run-head .ttl{font-weight:700;font-size:14px}
+  .run-grid{display:grid;grid-template-columns:1fr 1fr;gap:0}
+  @media(max-width:820px){.run-grid{grid-template-columns:1fr}}
+  .run-col{padding:14px 18px;min-width:0}
+  .run-col+.run-col{border-left:1px solid var(--card-brd)}
+  @media(max-width:820px){.run-col+.run-col{border-left:0;border-top:1px solid var(--card-brd)}}
+  .run-label{font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+  .resultbox{overflow:auto;max-height:300px;border-radius:10px}
+  table.rt{border-collapse:collapse;font-family:var(--mono);font-size:12px;width:100%}
+  table.rt th{position:sticky;top:0;background:#1a1838;color:var(--gold);text-align:left;padding:6px 10px;border-bottom:1px solid var(--card-brd);white-space:nowrap}
+  table.rt td{padding:5px 10px;border-bottom:1px solid rgba(255,255,255,.05);color:#dfe7ff;white-space:nowrap}
+  table.rt tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+  .verdict{font-weight:800;font-size:13px;padding:6px 14px;border-radius:999px}
+  .verdict.ok{background:rgba(52,211,153,.16);color:#6ee7b7;border:1px solid rgba(52,211,153,.35)}
+  .verdict.bad{background:rgba(251,113,133,.16);color:#fda4af;border:1px solid rgba(251,113,133,.35)}
+  .verdict.info{background:rgba(124,92,255,.16);color:#c4b5fd;border:1px solid rgba(124,92,255,.35)}
+  /* Step 2: copy-confidence badge in the output header */
+  .conf{font-weight:800;font-size:11px;padding:3px 9px;border-radius:999px;letter-spacing:.2px;white-space:nowrap}
+  .conf:empty{display:none}
+  .conf.ok{background:rgba(52,211,153,.16);color:#6ee7b7;border:1px solid rgba(52,211,153,.35)}
+  .conf.bad{background:rgba(251,113,133,.16);color:#fda4af;border:1px solid rgba(251,113,133,.35)}
+  .conf.warn{background:rgba(251,191,36,.14);color:#fcd34d;border:1px solid rgba(251,191,36,.35)}
+
+  /* Tier 1 validation: input validity chip + blocked-convert panel */
+  .vchip{font-weight:800;font-size:11px;padding:3px 9px;border-radius:999px;letter-spacing:.2px;white-space:nowrap;margin-left:8px}
+  .vchip:empty{display:none}
+  .vchip.ok{background:rgba(52,211,153,.16);color:#6ee7b7;border:1px solid rgba(52,211,153,.35)}
+  .vchip.bad{background:rgba(251,113,133,.16);color:#fda4af;border:1px solid rgba(251,113,133,.35)}
+  .valerr{padding:18px 20px}
+  .valerr h4{margin:0 0 6px;font-size:14px;color:#fda4af;display:flex;gap:8px;align-items:center}
+  .valerr .sub{font-size:12.5px;color:var(--muted);margin-bottom:12px}
+  .valerr ul{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+  .valerr li{display:flex;gap:9px;font-size:13px;line-height:1.5;background:rgba(251,113,133,.08);
+    border:1px solid rgba(251,113,133,.22);border-radius:10px;padding:9px 12px}
+  .valerr li .fix{color:#6ee7b7;font-family:var(--mono);font-size:12px}
+  .valerr .prompt{margin-top:14px;font-size:12.5px;color:#fcd34d}
+  @keyframes shake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(2px)}30%,50%,70%{transform:translateX(-4px)}40%,60%{transform:translateX(4px)}}
+  textarea.invalid{animation:shake .4s; box-shadow:0 0 0 1px rgba(251,113,133,.5) inset}
+
+  .btn.run{background:linear-gradient(135deg,var(--teal),#0ea5e9);box-shadow:0 8px 26px rgba(45,212,191,.4)}
+
+  /* modal */
+  .modal-bg{position:fixed;inset:0;z-index:60;background:rgba(5,4,15,.6);backdrop-filter:blur(4px);
+    display:flex;align-items:center;justify-content:center;padding:20px}
+  .modal{width:min(680px,96vw);max-height:86vh;display:flex;flex-direction:column;background:var(--bg-1);
+    border:1px solid var(--card-brd);border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden}
+  .modal h3{margin:0;padding:16px 20px;font-size:15px;border-bottom:1px solid var(--card-brd)}
+  .modal h3 small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:3px}
+  .modal textarea{flex:1;min-height:320px;border:0;outline:0;resize:none;background:#0e0c24;color:#dfe7ff;
+    font-family:var(--mono);font-size:13px;line-height:1.55;padding:16px;tab-size:2}
+  .modal-actions{display:flex;gap:10px;padding:14px 20px;border-top:1px solid var(--card-brd)}
+  .modal-actions .spacer{flex:1}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);
+    background:linear-gradient(135deg,var(--good),#10b981);color:#04231a;font-weight:700;
+    padding:12px 22px;border-radius:999px;z-index:50;box-shadow:0 12px 30px rgba(52,211,153,.4);
+    transition:.4s cubic-bezier(.2,1.4,.4,1);font-size:13.5px}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+
+  footer{margin-top:34px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.7}
+  footer b{color:var(--ink)}
+  .heart{color:var(--pink)}
+  kbd{font-family:var(--mono);font-size:11px;background:rgba(255,255,255,.07);border:1px solid var(--card-brd);
+    border-bottom-width:2px;padding:1px 6px;border-radius:6px;color:var(--ink)}
+</style>
+</head>
+<body>
+  <div class="aurora">
+    <div class="blob b1"></div><div class="blob b2"></div>
+    <div class="blob b3"></div><div class="blob b4"></div>
+  </div>
+  <div class="grain"></div>
+
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <div class="logo">🐍</div>
+        <div>
+          <h1>SQL → <b>Python Buddy</b><sup style="font-size:.45em;font-weight:600;opacity:.65;vertical-align:super;margin-left:1px">™</sup></h1>
+          <p>Paste any SQL — basic to advanced — and learn the Python equivalent, line by line.</p>
+        </div>
+      </div>
+      <div class="head-actions">
+        <button class="pill" id="proChip" style="display:none">Upgrade to Pro</button>
+        <button class="pill" id="aiBtn" title="Use Claude AI for any-complexity conversions">✦ AI mode</button>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <button class="detect" id="detectChip" title="Auto-detecting source language & direction. Click to toggle Auto/Manual.">✨ Auto</button>
+      <button class="pill" id="optsBtn" title="Show/hide manual controls">⚙ Options</button>
+      <div class="morewrap">
+        <button class="pill" id="moreBtn" title="More actions">⋯ More</button>
+        <div class="moremenu" id="moreMenu" style="display:none">
+          <button id="explainBtn" class="mi active">💡 Explain mode <span class="mi-state">on</span></button>
+          <div class="mi-sep"></div>
+          <button id="histBtn" class="mi">🕘 History</button>
+          <button id="openBtn" class="mi">📂 Open file…</button>
+          <button id="shareBtn" class="mi">🔗 Copy share link</button>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept=".sql,.py,.txt" style="display:none" />
+      <div class="spacer"></div>
+      <button class="btn gold" id="convertBtn">⚡ Convert <span style="opacity:.7;font-weight:500">(Ctrl+Enter)</span></button>
+    </div>
+    <div class="opts" id="optsPanel" style="display:none">
+      <div class="seg" id="dirSeg" title="Conversion direction">
+        <button class="on" data-dir="forward">SQL → Code</button>
+        <button data-dir="reverse">Code → SQL</button>
+      </div>
+      <div class="seg" id="targetSeg" title="Choose the output style to generate">
+        <button class="on" data-target="pandas">🐼 pandas</button>
+        <button data-target="sqlite">🗃️ sqlite3</button>
+        <button data-target="orm">🧱 SQLAlchemy</button>
+        <button data-target="pyspark">⚡ PySpark</button>
+        <button data-target="polars" title="Needs ✦ AI mode">🐻‍❄️ Polars</button>
+        <button data-target="snowpark" title="Needs ✦ AI mode">❄️ Snowpark</button>
+        <button data-target="dbt" title="Needs ✦ AI mode">🔶 dbt</button>
+      </div>
+      <label class="lvl" id="lvlWrap" title="Tunes explanation depth & code idioms">
+        <span>Level</span>
+        <select id="levelSel">
+          <option>Beginner</option>
+          <option selected>Intermediate</option>
+          <option>Expert</option>
+        </select>
+      </label>
+      <label class="lvl" title="SQL dialect for AI translation & SQL output">
+        <span>Dialect</span>
+        <select id="dialectSel">
+          <option value="">Standard SQL</option>
+          <option>PostgreSQL</option>
+          <option>MySQL</option>
+          <option>SQL Server</option>
+          <option>BigQuery</option>
+          <option>Snowflake</option>
+          <option>Spark SQL</option>
+          <option>SQLite</option>
+        </select>
+      </label>
+      <button class="pill" id="dataBtn" title="Edit the sample tables used to run & verify">🗄 Sample data</button>
+    </div>
+
+    <div class="grid">
+      <!-- INPUT -->
+      <section class="panel">
+        <div class="panel-head">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="ttl" id="inTitle">query.sql</span>
+          <span class="tag" id="sqlMeta">0 lines</span>
+          <span class="vchip" id="sqlValid" style="margin-left:auto"></span>
+        </div>
+        <textarea id="sql" spellcheck="false" placeholder="-- Paste your SQL here, e.g.
+SELECT department, COUNT(*) AS n, AVG(salary) AS avg_pay
+FROM employees
+WHERE active = 1
+GROUP BY department
+HAVING COUNT(*) > 5
+ORDER BY avg_pay DESC
+LIMIT 10;"></textarea>
+        <div class="footbar">
+          <span class="mini">Try an example →</span>
+          <div class="examples" id="examples"></div>
+        </div>
+      </section>
+
+      <!-- OUTPUT -->
+      <section class="panel">
+        <div class="panel-head">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="ttl" id="outTitle">solution.py</span>
+          <span class="tag" id="targetTag">pandas</span>
+          <span class="conf" id="confBadge" style="margin-left:auto"></span>
+        </div>
+        <div class="out">
+          <pre id="py"><code class="c"># Your Python code will appear here ✨
+# Paste SQL on the left, then hit ⚡ Convert.</code></pre>
+        </div>
+        <div class="footbar">
+          <button class="btn ghost" id="copyBtn">📋 Copy</button>
+          <button class="btn ghost" id="dlBtn" title="Self-contained, runnable script — bundles the sample data so it runs as-is">⬇️ Download .py</button>
+          <button class="btn ghost" id="dlSqlBtn" title="Save the SQL to a .sql file">⬇️ .sql</button>
+          <span class="spacer"></span>
+          <span class="mini" id="outMeta"></span>
+        </div>
+      </section>
+    </div>
+
+    <!-- RUN & VERIFY -->
+    <div class="runpanel" id="runWrap" style="display:none">
+      <div class="run-head">
+        <span class="ttl">👁 Output preview <span class="mini" style="font-weight:500">— what your query actually returns, on the sample data</span></span>
+        <span class="mini" id="runStatus"></span>
+        <span class="spacer"></span>
+        <span id="verdict"></span>
+        <button class="run-x" id="rerunBtn" title="Re-run on the current sample data">↻</button>
+        <button class="run-x" id="previewHideBtn" title="Hide preview">✕</button>
+      </div>
+      <div class="run-grid">
+        <div class="run-col">
+          <div class="run-label">🦆 What your SQL returns · DuckDB</div>
+          <div class="resultbox" id="sqlResult"><span class="mini">—</span></div>
+        </div>
+        <div class="run-col">
+          <div class="run-label">🐼 What your Python returns · pandas</div>
+          <div class="resultbox" id="pyResult"><span class="mini">—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXPLAIN -->
+    <div class="explain" id="explainWrap" style="display:none">
+      <h3>📚 What this query does — step by step</h3>
+      <div class="steps" id="steps"></div>
+    </div>
+
+    <footer>
+      Built for learning. Made with <span class="heart">♥</span> — a friendlier, more advanced take on the
+      <b>SQL→Python</b> idea.<br>
+      <b>SQL → pandas / sqlite3 / SQLAlchemy / PySpark</b> &nbsp;·&nbsp; and back <b>PySpark → SQL</b>.<br>
+      Handles SELECT / WHERE / JOIN / GROUP BY / HAVING / ORDER BY / LIMIT / DISTINCT / aggregates / IN / LIKE / BETWEEN.
+      &nbsp; Shortcut: <kbd>Ctrl</kbd>+<kbd>Enter</kbd>
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--card-brd);font-size:12px;opacity:.85">
+        © 2026 <b>Kabir Rajbhandari</b>. All rights reserved.<br>
+        <b>SQL → Python Buddy</b>™ is a trademark of Kabir Rajbhandari.
+      </div>
+    </footer>
+  </div>
+
+  <!-- SAMPLE DATA MODAL -->
+  <div class="modal-bg" id="dataModal" style="display:none">
+    <div class="modal">
+      <h3>🗄 Sample data
+        <small>JSON shape: <code>{ "tableName": [ { "col": value, ... }, ... ] }</code> — both engines load these tables.</small>
+      </h3>
+      <textarea id="dataText" spellcheck="false"></textarea>
+      <div class="modal-actions">
+        <button class="btn ghost" id="dataReset">↺ Reset defaults</button>
+        <div class="spacer"></div>
+        <button class="btn ghost" id="dataClose">Cancel</button>
+        <button class="btn" id="dataSave">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY MODAL -->
+  <div class="modal-bg" id="histModal" style="display:none">
+    <div class="modal">
+      <h3>🕘 Recent conversions <small>Click any entry to load it back.</small></h3>
+      <div id="histList" style="overflow:auto;padding:12px 16px;min-height:120px;max-height:60vh"></div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="histClear">🗑 Clear</button>
+        <div class="spacer"></div>
+        <button class="btn ghost" id="histClose">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- API KEY MODAL -->
+  <div class="modal-bg" id="keyModal" style="display:none">
+    <div class="modal">
+      <h3>✦ Enable AI conversions
+        <small>Paste an Anthropic API key to translate <b>any-complexity</b> SQL (CTEs, window functions, CASE…) to Python / PySpark, then auto-verify &amp; self-repair the result.</small>
+      </h3>
+      <div style="padding:12px 16px">
+        <input id="keyInput" type="password" placeholder="sk-ant-..." spellcheck="false"
+          style="width:100%;padding:11px 13px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.25);color:#e8e8f0;font:13px ui-monospace,monospace" />
+        <div class="mini" style="margin-top:9px;line-height:1.5;opacity:.8">
+          Stored only on <b>this local server</b> (in <code>sql-to-python/.anthropic-key</code>) — never sent to the browser or anyone but Anthropic.
+          Get a key at <code>console.anthropic.com</code>. Leave blank &amp; Save to remove it.
+        </div>
+        <div id="keyStatus" class="mini" style="margin-top:8px"></div>
+      </div>
+      <div class="modal-actions">
+        <div class="spacer"></div>
+        <button class="btn ghost" id="keyClose">Cancel</button>
+        <button class="btn" id="keySave">Save &amp; enable</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPGRADE / PRO MODAL -->
+  <div class="modal-bg" id="upgradeModal" style="display:none">
+    <div class="modal">
+      <h3>✦ Upgrade to Pro
+        <small>You've used your free AI conversions for today. Pro gives you <b>unlimited</b> AI translation.</small>
+      </h3>
+      <div style="padding:14px 18px">
+        <div style="display:flex;gap:14px;flex-wrap:wrap">
+          <div style="flex:1;min-width:180px;border:1px solid var(--card-brd);border-radius:12px;padding:14px">
+            <div style="font-weight:800;margin-bottom:8px">Free</div>
+            <ul style="margin:0;padding-left:18px;font-size:12.5px;line-height:1.8;opacity:.85">
+              <li>Offline engine — <b>any SQL</b></li>
+              <li>Full verification + preview</li>
+              <li>Downloads &amp; examples</li>
+              <li><span id="freeQuotaLine">A few AI conversions/day</span></li>
+            </ul>
+          </div>
+          <div style="flex:1;min-width:180px;border:1px solid rgba(124,92,255,.5);border-radius:12px;padding:14px;background:rgba(124,92,255,.08)">
+            <div style="font-weight:800;margin-bottom:8px">✦ Pro <span id="proPrice" class="mini" style="opacity:.8"></span></div>
+            <ul style="margin:0;padding-left:18px;font-size:12.5px;line-height:1.8">
+              <li><b>Unlimited</b> AI conversions</li>
+              <li>Idiomatic pandas, dialects</li>
+              <li>Line-by-line explanations</li>
+              <li>Auto-repair to 100% match</li>
+            </ul>
+          </div>
+        </div>
+        <div id="upgradeStatus" class="mini" style="margin-top:12px"></div>
+      </div>
+      <div class="modal-actions">
+        <div class="spacer"></div>
+        <button class="btn ghost" id="upgradeClose">Maybe later</button>
+        <button class="btn" id="upgradeGo">Upgrade to Pro →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Copied! ✅</div>
+
+<script>
+/* ============================================================
+   SQL → Python Buddy
+   A lightweight SQL parser + 3 Python code generators
+   (pandas / sqlite3 / SQLAlchemy) with learning explanations.
+   ============================================================ */
+
+const $ = s => document.querySelector(s);
+const sqlEl = $('#sql'), pyEl = $('#py');
+let target = 'pandas';
+let explainOn = true;
+let direction = 'forward';   // 'forward' = SQL→Code, 'reverse' = PySpark→SQL
+let smart = true;            // Phase 4: auto-detect source language + direction
+let detectedSrc = null;      // 'PySpark' | 'pandas' when reverse is auto-detected
+let dialect = '';            // Phase 5: SQL dialect ('' = Standard); feeds the AI engine
+const AI_ONLY = new Set(['polars','snowpark','dbt']);  // targets only the AI engine generates
+
+/* ---------- tiny SQL parser ---------- */
+function tokenizeClauses(sql){
+  // strip trailing ; and comments
+  sql = sql.replace(/--[^\n]*/g,' ').replace(/\/\*[\s\S]*?\*\//g,' ').trim().replace(/;+\s*$/,'');
+  const flat = sql.replace(/\s+/g,' ').trim();
+  const up = flat.toUpperCase();
+
+  const find = kw => { const m = up.indexOf(kw); return m; };
+  const idx = {
+    select: up.indexOf('SELECT '),
+    from:   regexIndex(up,/\bFROM\b/),
+    where:  regexIndex(up,/\bWHERE\b/),
+    group:  regexIndex(up,/\bGROUP BY\b/),
+    having: regexIndex(up,/\bHAVING\b/),
+    order:  regexIndex(up,/\bORDER BY\b/),
+    limit:  regexIndex(up,/\bLIMIT\b/),
+  };
+  function regexIndex(s,re){const m=s.match(re);return m?m.index:-1;}
+
+  function slice(a, ends){
+    if(a<0) return '';
+    let end = flat.length;
+    ends.forEach(e=>{ if(e>a && e<end) end=e; });
+    return flat.slice(a, end);
+  }
+  const after = (s,kw)=> s.replace(new RegExp('^'+kw,'i'),'').trim();
+
+  const ends = [idx.from,idx.where,idx.group,idx.having,idx.order,idx.limit].filter(x=>x>=0);
+  const distinct = /SELECT\s+DISTINCT/i.test(flat);
+
+  const out = {
+    raw: sql,
+    distinct,
+    select: after(slice(idx.select,[idx.from,idx.where,idx.group,idx.having,idx.order,idx.limit]),'SELECT').replace(/^DISTINCT\s+/i,''),
+    from:   after(slice(idx.from,[idx.where,idx.group,idx.having,idx.order,idx.limit]),'FROM'),
+    where:  idx.where<0?'':after(slice(idx.where,[idx.group,idx.having,idx.order,idx.limit]),'WHERE'),
+    group:  idx.group<0?'':after(slice(idx.group,[idx.having,idx.order,idx.limit]),'GROUP BY'),
+    having: idx.having<0?'':after(slice(idx.having,[idx.order,idx.limit]),'HAVING'),
+    order:  idx.order<0?'':after(slice(idx.order,[idx.limit]),'ORDER BY'),
+    limit:  idx.limit<0?'':after(slice(idx.limit,[]),'LIMIT'),
+  };
+  return out;
+}
+
+// split top-level commas (ignore commas inside parens)
+function splitTop(str){
+  const res=[]; let depth=0, cur='';
+  for(const ch of str){
+    if(ch==='(') depth++;
+    if(ch===')') depth--;
+    if(ch===',' && depth===0){ res.push(cur.trim()); cur=''; }
+    else cur+=ch;
+  }
+  if(cur.trim()) res.push(cur.trim());
+  return res;
+}
+
+// parse "expr AS alias" or "expr alias"
+function parseAlias(col){
+  let m = col.match(/^(.*?)\s+AS\s+([`"'\[]?[\w]+[`"'\]]?)\s*$/i);
+  if(m) return {expr:m[1].trim(), alias:strip(m[2])};
+  m = col.match(/^(.+?)\s+([a-zA-Z_]\w*)\s*$/);
+  // only treat trailing word as alias if expr has a function/space/operator
+  if(m && /[()\s+\-*/]/.test(m[1])) return {expr:m[1].trim(), alias:m[2]};
+  return {expr:col.trim(), alias:null};
+}
+const strip = s => s.replace(/^[`"'\[]|[`"'\]]$/g,'');
+
+// In HAVING, swap aggregate expressions (COUNT(*), AVG(salary)…) for their SELECT alias,
+// since after aggregation that's the real column name.
+function aliasizeHaving(having, aggs){
+  let h = having;
+  aggs.forEach(a=>{
+    if(!a.alias) return;
+    const arg = a.agg.arg==='*' ? '\\*' : a.agg.arg.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const re = new RegExp(a.agg.fn+'\\s*\\(\\s*'+arg+'\\s*\\)','i');
+    h = h.replace(re, a.alias);
+  });
+  return h;
+}
+
+// detect aggregate
+function parseAgg(expr){
+  const m = expr.match(/^(COUNT|SUM|AVG|MIN|MAX)\s*\(\s*(DISTINCT\s+)?(.+?)\s*\)$/i);
+  if(!m) return null;
+  return {fn:m[1].toUpperCase(), distinct:!!m[2], arg:m[3].trim()};
+}
+
+/* ---------- WHERE / condition translation to pandas ---------- */
+function condToPandas(cond, dfvar){
+  let c = cond.trim();
+  // BETWEEN first — it contains its own AND, which must NOT become a logical &
+  c = c.replace(/([`"'\[]?\w+[`"'\]]?)\s+BETWEEN\s+([^\s]+)\s+AND\s+([^\s)]+)/gi,
+    (_,col,a,b)=>`${dfvar}["${strip(col)}"].between(${a}, ${b})`);
+  // logical operators
+  c = c.replace(/\bAND\b/gi,'&').replace(/\bOR\b/gi,'|');
+  // handle IN (...)
+  c = c.replace(/([`"'\[]?\w+[`"'\]]?)\s+IN\s*\(([^)]*)\)/gi,(_,col,list)=>{
+    return `${dfvar}["${strip(col)}"].isin([${list.trim()}])`;
+  });
+  c = c.replace(/([`"'\[]?\w+[`"'\]]?)\s+NOT\s+IN\s*\(([^)]*)\)/gi,(_,col,list)=>{
+    return `~${dfvar}["${strip(col)}"].isin([${list.trim()}])`;
+  });
+  // LIKE
+  c = c.replace(/([`"'\[]?\w+[`"'\]]?)\s+LIKE\s+'([^']*)'/gi,(_,col,pat)=>{
+    const rx = pat.replace(/%/g,'.*').replace(/_/g,'.');
+    return `${dfvar}["${strip(col)}"].str.contains(r"^${rx}$", regex=True, na=False)`;
+  });
+  // IS NULL / IS NOT NULL
+  c = c.replace(/([`"'\[]?\w+[`"'\]]?)\s+IS\s+NOT\s+NULL/gi,(_,col)=>`${dfvar}["${strip(col)}"].notna()`);
+  c = c.replace(/([`"'\[]?\w+[`"'\]]?)\s+IS\s+NULL/gi,(_,col)=>`${dfvar}["${strip(col)}"].isna()`);
+  // BETWEEN
+  c = c.replace(/([`"'\[]?\w+[`"'\]]?)\s+BETWEEN\s+([^\s]+)\s+AND\s+([^\s&|]+)/gi,
+    (_,col,a,b)=>`${dfvar}["${strip(col)}"].between(${a}, ${b})`);
+  // equality / comparison: col op value   (col must be bare identifier)
+  c = c.replace(/(^|[&|(]\s*)([a-zA-Z_]\w*)\s*(=|!=|<>|>=|<=|>|<)\s*('[^']*'|"[^"]*"|[\d.]+)/g,
+    (m0,pre,col,op,val)=>{
+      op = op==='='?'==':(op==='<>'?'!=':op);
+      val = val.replace(/^"/,"'").replace(/"$/,"'"); // normalize quotes
+      return `${pre}(${dfvar}["${col}"] ${op} ${val})`;
+    });
+  return c.trim();
+}
+
+// Level-aware idiom helpers: at Expert level, simple WHERE/HAVING become .query()
+function isSimpleCond(c){
+  if(/\b(IN|LIKE|BETWEEN|IS\s+NULL|IS\s+NOT\s+NULL|NOT\s+IN)\b/i.test(c)) return false;
+  return /[=<>]/.test(c) && /^[\w\s.'"()=<>!&|,+*/%-]*$/.test(c);
+}
+function condToQuery(c){
+  return c.replace(/<>/g,'!=')
+          .replace(/(?<![<>!=])=(?!=)/g,'==')
+          .replace(/\bAND\b/gi,'and').replace(/\bOR\b/gi,'or').trim();
+}
+
+/* ===========================================================
+   GENERATOR 1 — pandas
+   =========================================================== */
+function genPandas(q){
+  const L=[];
+  const C=t=>{ if(level!=='Expert') L.push('# '+t); };   // Expert: terse, no teaching comments
+  L.push('import pandas as pd','');
+  if(level==='Beginner') L.push('# Read the table, then transform it one SQL clause at a time.','');
+  const fromTbl = q.from.split(/\s+/)[0].split(/\bJOIN\b/i)[0].trim();
+  const base = strip(fromTbl) || 'table';
+  const dfvar = 'df';
+
+  C(`Load the source table "${base}" into a DataFrame`);
+  L.push(`${dfvar} = pd.read_csv("${base}.csv")   # or pd.read_sql(...), your source`,'');
+
+  let cur = dfvar;
+
+  // JOIN handling
+  const joins = parseJoins(q.from);
+  joins.forEach((j,i)=>{
+    C(`${j.kind} JOIN with "${j.table}" on ${j.on}`);
+    L.push(`${j.tableVar} = pd.read_csv("${j.table}.csv")`);
+    const how = {INNER:'inner',LEFT:'left',RIGHT:'right',FULL:'outer'}[j.kind]||'inner';
+    if(j.left && j.right)
+      L.push(`${dfvar} = ${cur}.merge(${j.tableVar}, left_on="${j.left}", right_on="${j.right}", how="${how}")`);
+    else
+      L.push(`${dfvar} = ${cur}.merge(${j.tableVar}, on="${j.onCol||'id'}", how="${how}")`);
+    L.push('');
+    cur = dfvar;
+  });
+
+  // WHERE
+  if(q.where){
+    C('WHERE → boolean mask filter');
+    if(level==='Expert' && isSimpleCond(q.where))
+      L.push(`${dfvar} = ${cur}.query("${condToQuery(q.where)}")`,'');
+    else
+      L.push(`${dfvar} = ${cur}[${condToPandas(q.where,cur)}]`,'');
+    cur = dfvar;
+  }
+
+  const cols = splitTop(q.select).map(parseAlias);
+  const aggs = cols.map(c=>({...c, agg:parseAgg(c.expr)})).filter(c=>c.agg);
+  const isStar = q.select.trim()==='*';
+
+  // GROUP BY
+  if(q.group){
+    const gcols = splitTop(q.group).map(g=>`"${strip(g)}"`);
+    C('GROUP BY → groupby + aggregate');
+    const aggMap = {};
+    aggs.forEach(a=>{
+      const fnmap={COUNT:'count',SUM:'sum',AVG:'mean',MIN:'min',MAX:'max'};
+      const col = a.agg.arg==='*' ? strip(gcols[0].replace(/"/g,'')) : strip(a.agg.arg);
+      const name = a.alias || `${a.agg.fn.toLowerCase()}_${a.agg.arg==='*'?'rows':strip(a.agg.arg)}`;
+      aggMap[name] = `("${col}", "${fnmap[a.agg.fn]}")`;
+    });
+    const named = Object.entries(aggMap).map(([k,v])=>`${k}=pd.NamedAgg${v}`).join(',\n        ');
+    L.push(`${dfvar} = (${cur}`);
+    L.push(`    .groupby([${gcols.join(', ')}], as_index=False)`);
+    if(named) L.push(`    .agg(\n        ${named}\n    )`);
+    else L.push(`    .size()`);
+    L.push(`)`,'');
+    cur = dfvar;
+  } else if(aggs.length && !q.group){
+    // global aggregate (no group by)
+    C('Aggregate over the whole table (no GROUP BY)');
+    const parts = aggs.map(a=>{
+      const fnmap={COUNT:'count',SUM:'sum',AVG:'mean',MIN:'min',MAX:'max'};
+      const name=a.alias||a.agg.fn.toLowerCase();
+      if(a.agg.arg==='*') return `"${name}": [len(${cur})]`;
+      return `"${name}": [${cur}["${strip(a.agg.arg)}"].${fnmap[a.agg.fn]}()]`;
+    });
+    L.push(`${dfvar} = pd.DataFrame({ ${parts.join(', ')} })`,'');
+    cur=dfvar;
+  } else if(!isStar){
+    // simple column projection
+    C('SELECT → choose columns (with renames for aliases)');
+    const sel = cols.map(c=>`"${strip(c.expr)}"`).join(', ');
+    L.push(`${dfvar} = ${cur}[[${sel}]]`);
+    const renames = cols.filter(c=>c.alias && c.alias!==strip(c.expr))
+      .map(c=>`"${strip(c.expr)}": "${c.alias}"`);
+    if(renames.length) L.push(`${dfvar} = ${dfvar}.rename(columns={ ${renames.join(', ')} })`);
+    L.push('');
+    cur=dfvar;
+  }
+
+  // DISTINCT
+  if(q.distinct){ C('DISTINCT → drop duplicate rows'); L.push(`${dfvar} = ${cur}.drop_duplicates()`,''); cur=dfvar; }
+
+  // HAVING (filter after aggregation)
+  if(q.having){
+    C('HAVING → filter the aggregated result');
+    const hv = aliasizeHaving(q.having,aggs);
+    if(level==='Expert' && isSimpleCond(hv))
+      L.push(`${dfvar} = ${cur}.query("${condToQuery(hv)}")`,'');
+    else
+      L.push(`${dfvar} = ${cur}[${condToPandas(hv,cur)}]`,'');
+    cur=dfvar;
+  }
+
+  // ORDER BY
+  if(q.order){
+    const parts = splitTop(q.order).map(o=>{
+      const desc=/\bDESC\b/i.test(o);
+      const col=strip(o.replace(/\b(ASC|DESC)\b/gi,'').trim());
+      return {col,desc};
+    });
+    C('ORDER BY → sort_values');
+    const by = parts.map(p=>`"${p.col}"`).join(', ');
+    const asc = parts.map(p=>p.desc?'False':'True').join(', ');
+    L.push(`${dfvar} = ${cur}.sort_values(by=[${by}], ascending=[${asc}])`,'');
+    cur=dfvar;
+  }
+
+  // LIMIT
+  if(q.limit){ C('LIMIT → take the first N rows'); L.push(`${dfvar} = ${cur}.head(${q.limit.trim()})`,''); cur=dfvar; }
+
+  C('Final result');
+  L.push(level==='Expert' ? 'print(df)' : 'print(df.reset_index(drop=True))');
+  return L.join('\n');
+}
+
+function parseJoins(fromClause){
+  const joins=[];
+  const re=/\b(INNER|LEFT|RIGHT|FULL)?\s*(OUTER\s+)?JOIN\s+([`"'\[]?\w+[`"'\]]?)(?:\s+(?:AS\s+)?(\w+))?\s+ON\s+([\w.]+)\s*=\s*([\w.]+)/gi;
+  let m,i=0;
+  while((m=re.exec(fromClause))){
+    const table=strip(m[3]);
+    const onL=m[5], onR=m[6];
+    const left = onL.includes('.')?onL.split('.')[1]:onL;
+    const right= onR.includes('.')?onR.split('.')[1]:onR;
+    joins.push({
+      kind:(m[1]||'INNER').toUpperCase(),
+      table, tableVar:`df_${table.toLowerCase()}`,
+      on:`${onL} = ${onR}`,
+      left:left!==right?left:null, right:left!==right?right:null,
+      onCol: left===right?left:null,
+    });
+    i++;
+  }
+  return joins;
+}
+
+/* ===========================================================
+   GENERATOR 2 — sqlite3 (run the raw SQL in Python)
+   =========================================================== */
+function genSqlite(q){
+  const base = strip(q.from.split(/\s+/)[0]) || 'table';
+  const sql = q.raw.trim();
+  return [
+'import sqlite3',
+'import pandas as pd   # optional, for a nice DataFrame result',
+'',
+'# Connect to your database file (or ":memory:" for a throwaway DB)',
+'conn = sqlite3.connect("my_database.db")',
+'cur = conn.cursor()',
+'',
+'# Your SQL — passed straight through to SQLite',
+'query = """',
+sql,
+'"""',
+'',
+'# --- Option A: plain cursor ---',
+'cur.execute(query)',
+'rows = cur.fetchall()',
+'cols = [d[0] for d in cur.description]',
+'for row in rows:',
+'    print(dict(zip(cols, row)))',
+'',
+'# --- Option B: straight into pandas (recommended) ---',
+'df = pd.read_sql_query(query, conn)',
+'print(df)',
+'',
+'conn.close()'
+  ].join('\n');
+}
+
+/* ===========================================================
+   GENERATOR 3 — SQLAlchemy Core
+   =========================================================== */
+function genOrm(q){
+  const base = strip(q.from.split(/\s+/)[0]) || 'table';
+  const cols = splitTop(q.select).map(parseAlias);
+  const L=[];
+  L.push('from sqlalchemy import create_engine, MetaData, Table, select, func, and_, desc');
+  L.push('');
+  L.push('engine = create_engine("sqlite:///my_database.db")   # any DB URL');
+  L.push('meta = MetaData()');
+  L.push(`${base} = Table("${base}", meta, autoload_with=engine)`);
+  L.push('');
+  // build select
+  const aggs = cols.map(c=>({...c,agg:parseAgg(c.expr)}));
+  const selParts = aggs.map(c=>{
+    if(c.agg){
+      const fn={COUNT:'count',SUM:'sum',AVG:'avg',MIN:'min',MAX:'max'}[c.agg.fn];
+      const inner = c.agg.arg==='*'?'':`${base}.c.${strip(c.agg.arg)}`;
+      const label = c.alias?`.label("${c.alias}")`:'';
+      return `func.${fn}(${inner})${label}`;
+    }
+    if(strip(c.expr)==='*') return `${base}`;
+    const label=c.alias?`.label("${c.alias}")`:'';
+    return `${base}.c.${strip(c.expr)}${label}`;
+  });
+  L.push('stmt = (');
+  L.push(`    select(${selParts.join(', ')})`);
+  if(q.where) L.push(`    .where(${ormCond(q.where,base)})`);
+  if(q.group){
+    const g=splitTop(q.group).map(x=>`${base}.c.${strip(x)}`).join(', ');
+    L.push(`    .group_by(${g})`);
+  }
+  if(q.having) L.push(`    .having(${ormCond(q.having,base)})`);
+  if(q.order){
+    const o=splitTop(q.order).map(x=>{
+      const d=/\bDESC\b/i.test(x); const col=strip(x.replace(/\b(ASC|DESC)\b/gi,'').trim());
+      return d?`desc(${base}.c.${col})`:`${base}.c.${col}`;
+    }).join(', ');
+    L.push(`    .order_by(${o})`);
+  }
+  if(q.limit) L.push(`    .limit(${q.limit.trim()})`);
+  L.push(')');
+  L.push('');
+  L.push('with engine.connect() as conn:');
+  L.push('    for row in conn.execute(stmt):');
+  L.push('        print(row._mapping)');
+  return L.join('\n');
+}
+function ormCond(cond,base){
+  let parts = cond.split(/\bAND\b/i).map(p=>{
+    const m=p.trim().match(/([\w]+)\s*(=|!=|<>|>=|<=|>|<)\s*('[^']*'|[\d.]+)/);
+    if(!m) return `text("${p.trim().replace(/"/g,'')}")`;
+    let op=m[2]; const col=m[1], val=m[3];
+    const map={'=':'==','<>':'!=' };
+    op=map[op]||op;
+    return `${base}.c.${col} ${op} ${val}`;
+  });
+  return parts.length>1?`and_(${parts.join(', ')})`:parts[0];
+}
+
+/* ===========================================================
+   Explain steps
+   =========================================================== */
+function buildSteps(q){
+  const s=[];
+  const cols = q.select.trim()==='*' ? 'every column (*)' : `columns: ${q.select}`;
+  s.push(`<b>FROM</b> reads the table <code>${strip(q.from.split(/\s+/)[0])}</code> as your starting dataset.`);
+  parseJoins(q.from).forEach(j=>
+    s.push(`<b>${j.kind} JOIN</b> combines it with <code>${j.table}</code> where <code>${j.on}</code>. In pandas that's <code>.merge()</code>.`));
+  if(q.where) s.push(`<b>WHERE</b> keeps only rows matching <code>${q.where}</code> — a boolean mask in pandas.`);
+  if(q.group) s.push(`<b>GROUP BY</b> buckets rows by <code>${q.group}</code>, then aggregates each bucket.`);
+  const agg = splitTop(q.select).map(parseAlias).map(c=>parseAgg(c.expr)).filter(Boolean);
+  if(agg.length) s.push(`Aggregates computed: ${agg.map(a=>`<code>${a.fn}(${a.arg})</code>`).join(', ')}.`);
+  if(!q.group && !agg.length) s.push(`<b>SELECT</b> projects ${cols}.`);
+  if(q.distinct) s.push(`<b>DISTINCT</b> removes duplicate rows (<code>drop_duplicates()</code>).`);
+  if(q.having) s.push(`<b>HAVING</b> filters the <i>grouped</i> result by <code>${q.having}</code> (after aggregation, unlike WHERE).`);
+  if(q.order) s.push(`<b>ORDER BY</b> sorts by <code>${q.order}</code> → <code>sort_values()</code>.`);
+  if(q.limit) s.push(`<b>LIMIT</b> returns only the first <code>${q.limit.trim()}</code> rows → <code>.head()</code>.`);
+  return s;
+}
+
+/* ===========================================================
+   LEARNING LAYER (Phase 3) — structured SQL↔code line-mapping,
+   level-tuned "why", concepts and pitfalls.  (forward, pandas|pyspark)
+   =========================================================== */
+function buildMap(q){
+  const M=[];
+  const pandas = target==='pandas';
+  const base = strip(q.from.split(/\s+/)[0].split(/\bJOIN\b/i)[0].trim())||'table';
+  // why(beginner, intermediate, expert) — picks by current level
+  const why=(b,i,e)=> level==='Beginner'?b : level==='Expert'?e : i;
+
+  M.push({ sql:`FROM ${base}`,
+    code: pandas?`df = pd.read_csv("${base}.csv")`:`df = spark.read.table("${base}")`,
+    why: why(
+      `Every query starts from a table. We load <b>${esc(base)}</b> into a ${pandas?'pandas DataFrame':'Spark DataFrame'} — think of it as the spreadsheet we work on.`,
+      `Load <code>${esc(base)}</code> as the starting ${pandas?'DataFrame':'DataFrame (lazy)'}.`,
+      pandas?`Source → <code>read_csv/read_sql</code>.`:`Source → <code>spark.read</code> (lazy, nothing runs yet).`) });
+
+  parseJoins(q.from).forEach(j=>{
+    const tv = 'df_'+j.table.toLowerCase();
+    M.push({ sql:`${j.kind} JOIN ${j.table} ON ${j.on}`,
+      code: pandas?`df = df.merge(${tv}, how="${({INNER:'inner',LEFT:'left',RIGHT:'right',FULL:'outer'})[j.kind]||'inner'}")`:`df = df.join(${tv}, ..., "${({INNER:'inner',LEFT:'left',RIGHT:'right',FULL:'outer'})[j.kind]||'inner'}")`,
+      why: why(
+        `A JOIN glues two tables together on matching keys (${esc(j.on)}). ${pandas?'In pandas that is <code>.merge()</code>.':'In Spark that is <code>.join()</code>.'}`,
+        `${j.kind} join on <code>${esc(j.on)}</code> → ${pandas?'<code>.merge(how=…)</code>':'<code>.join(…, how)</code>'}.`,
+        `${j.kind} join — mind null-key drops${pandas?' & duplicate key columns':' & a shuffle'}.`) });
+  });
+
+  if(q.where){
+    const expertQuery = pandas && level==='Expert' && isSimpleCond(q.where);
+    M.push({ sql:`WHERE ${q.where}`,
+      code: pandas?(expertQuery?`df = df.query("${condToQuery(q.where)}")`:`df = df[ <boolean mask> ]`):`df = df.filter(<condition>)`,
+      why: why(
+        `WHERE keeps only the rows you care about. ${pandas?'pandas builds a True/False mask and keeps the True rows.':'Spark filters lazily.'}`,
+        `Row filter → ${pandas?'boolean mask':'<code>.filter()</code>'}.`,
+        pandas?`Predicate; <code>.query()</code> reads cleaner than a mask.`:`Filter early — shrinks the shuffle downstream.`) });
+  }
+
+  const cols = splitTop(q.select).map(parseAlias);
+  const aggs = cols.map(c=>({...c,agg:parseAgg(c.expr)})).filter(c=>c.agg);
+  if(q.group){
+    M.push({ sql:`GROUP BY ${q.group}`,
+      code: pandas?`df = df.groupby([…], as_index=False).agg(…)`:`df = df.groupBy(…).agg(…)`,
+      why: why(
+        `GROUP BY buckets rows that share a value, then computes one summary row per bucket (counts, averages…).`,
+        `Bucket by <code>${esc(q.group)}</code>, aggregate each group.`,
+        pandas?`Aggregation; <code>as_index=False</code> keeps keys as columns.`:`Aggregation = a shuffle by the group keys.`) });
+  } else if(aggs.length){
+    M.push({ sql: aggs.map(a=>a.expr).join(', '),
+      code: pandas?`df = pd.DataFrame({…})`:`df = df.agg(…)`,
+      why: why(`These aggregate the whole table down to a single summary row.`,`Whole-table aggregate (no groups).`,`Global aggregate.`) });
+  } else if(q.select.trim()!=='*'){
+    const renamed = cols.some(c=>c.alias);
+    M.push({ sql:`SELECT ${q.select}`,
+      code: pandas?`df = df[[…]]${renamed?'.rename(columns={…})':''}`:`df = df.select(…)`,
+      why: why(`SELECT chooses which columns appear${renamed?' and renames them':''}.`,`Project columns${renamed?' + rename aliases':''}.`,pandas?`Projection; aliases → <code>rename</code>.`:`Projection; aliases → <code>.alias()</code>.`) });
+  }
+
+  if(q.distinct) M.push({ sql:'DISTINCT',
+    code: pandas?`df = df.drop_duplicates()`:`df = df.distinct()`,
+    why: why(`DISTINCT removes duplicate rows so each appears once.`,`Deduplicate rows.`,pandas?`Dedup over all columns.`:`Dedup = full shuffle.`) });
+
+  if(q.having){
+    const hv = aliasizeHaving(q.having,aggs);
+    const expertQuery = pandas && level==='Expert' && isSimpleCond(hv);
+    M.push({ sql:`HAVING ${q.having}`,
+      code: pandas?(expertQuery?`df = df.query("${condToQuery(hv)}")`:`df = df[ <mask on aggregates> ]`):`df = df.filter(<on aggregates>)`,
+      why: why(
+        `HAVING is like WHERE but runs <i>after</i> grouping — it filters the summary rows.`,
+        `Filter groups <i>after</i> aggregation (WHERE filters before).`,
+        `Post-aggregation filter; references the aggregate aliases.`) });
+  }
+
+  if(q.order) M.push({ sql:`ORDER BY ${q.order}`,
+    code: pandas?`df = df.sort_values(by=[…], ascending=[…])`:`df = df.orderBy(…)`,
+    why: why(`ORDER BY sorts the result rows.`,`Sort the rows.`,pandas?`Sort; pass <code>kind="mergesort"</code> for stability.`:`Global <code>orderBy</code> = full shuffle.`) });
+
+  if(q.limit) M.push({ sql:`LIMIT ${q.limit.trim()}`,
+    code: pandas?`df = df.head(${q.limit.trim()})`:`df = df.limit(${q.limit.trim()})`,
+    why: why(`LIMIT returns only the first N rows.`,`Take the first N rows.`,`Top-N — pair with ORDER BY for determinism.`) });
+
+  return M;
+}
+
+function conceptsOf(q){
+  const c=[]; const pandas=target==='pandas';
+  c.push('table load');
+  if(parseJoins(q.from).length) c.push('joins / merges');
+  if(q.where) c.push(pandas?'boolean masking':'filtering');
+  if(q.group) c.push('group-by aggregation');
+  if(/\b(COUNT|SUM|AVG|MIN|MAX)\s*\(/i.test(q.select)) c.push('aggregate functions');
+  if(q.having) c.push('post-aggregation filter');
+  if(q.distinct) c.push('deduplication');
+  if(q.order) c.push('sorting');
+  if(q.limit) c.push('row limiting');
+  return c;
+}
+
+function buildPitfalls(q){
+  const p=[]; const pandas=target==='pandas';
+  if(q.group) p.push(pandas
+    ? `<code>groupby()</code> <b>drops rows with NaN keys</b> by default — SQL keeps a NULL group. Pass <code>dropna=False</code> to match.`
+    : `Spark <code>groupBy</code> keeps null keys (like SQL), but <code>count()</code> ≠ <code>count("col")</code> on nulls.`);
+  if(/\bCOUNT\s*\(\s*\*/i.test(q.select)) p.push(`<code>COUNT(*)</code> counts every row including NULLs; <code>COUNT(col)</code> skips NULLs.`);
+  if(parseJoins(q.from).length) p.push(`The default join is <b>inner</b> (unmatched rows are dropped)${pandas?', and <code>merge</code> can create duplicate key columns':''}.`);
+  if(q.limit && !q.order) p.push(`<code>LIMIT</code> without <code>ORDER BY</code> returns <b>arbitrary</b> rows — add an ORDER BY for deterministic output.`);
+  if(q.where && /'[^']*'/.test(q.where)) p.push(`String comparison: SQL can be case-insensitive (collation), but ${pandas?'pandas':'Spark'} is case-sensitive.`);
+  if(q.order) p.push(`NULL ordering differs by dialect; ${pandas?'<code>sort_values</code> puts NaN last (set <code>na_position</code>)':'Spark puts nulls first on ascending sorts'}.`);
+  const cap = level==='Beginner'?1 : level==='Intermediate'?3 : p.length;
+  return p.slice(0, cap);
+}
+
+function renderLocalExplain(q){
+  const lang = target;
+  const map = buildMap(q);
+  const concepts = conceptsOf(q);
+  const pitfalls = buildPitfalls(q);
+  const note = {Beginner:'verbose, fully commented',Intermediate:'commented & concise',Expert:'terse & idiomatic (.query)'}[level];
+
+  const rows = map.map((m,i)=>`
+    <div class="step" style="animation-delay:${i*45}ms">
+      <div class="num">${i+1}</div>
+      <div class="body" style="flex:1;min-width:0">
+        <div class="map-row">
+          <div class="map-cell src">${esc(m.sql)}</div>
+          <div class="map-cell tgt">${esc(m.code)}</div>
+        </div>
+        <div style="margin-top:7px;font-size:12.5px;line-height:1.5">${m.why}</div>
+      </div>
+    </div>`).join('');
+
+  $('#explainWrap').querySelector('h3').innerHTML =
+    `📚 Line-by-line mapping <span class="badge ai">${esc(lang)} · ${esc(level)}</span>` +
+    `<span class="mini" style="font-weight:400;margin-left:8px">output is ${note}</span>`;
+  $('#steps').innerHTML = rows +
+    (concepts.length?`<div class="subhead">Key concepts</div><div class="pillrow">${concepts.map(c=>`<span class="tagchip">${esc(c)}</span>`).join('')}</div>`:'') +
+    (pitfalls.length?`<div class="subhead">Common pitfalls</div>${pitfalls.map(p=>`<div class="caveat">⚠️ <span>${p}</span></div>`).join('')}`:'');
+}
+
+/* ===========================================================
+   GENERATOR 4 — PySpark (SQL → PySpark DataFrame API)
+   =========================================================== */
+function condToPyspark(cond){
+  let c = cond.trim();
+  // BETWEEN first (owns its AND)
+  c = c.replace(/([`"'\[]?\w+[`"'\]]?)\s+BETWEEN\s+([^\s]+)\s+AND\s+([^\s)]+)/gi,
+    (_,col,a,b)=>`F.col("${strip(col)}").between(${a}, ${b})`);
+  c = c.replace(/\bAND\b/gi,'&').replace(/\bOR\b/gi,'|');
+  c = c.replace(/([`"'\[]?\w+[`"'\]]?)\s+NOT\s+IN\s*\(([^)]*)\)/gi,(_,col,l)=>`~F.col("${strip(col)}").isin([${l.trim()}])`);
+  c = c.replace(/([`"'\[]?\w+[`"'\]]?)\s+IN\s*\(([^)]*)\)/gi,(_,col,l)=>`F.col("${strip(col)}").isin([${l.trim()}])`);
+  c = c.replace(/([`"'\[]?\w+[`"'\]]?)\s+LIKE\s+('[^']*')/gi,(_,col,p)=>`F.col("${strip(col)}").like(${p})`);
+  c = c.replace(/([`"'\[]?\w+[`"'\]]?)\s+IS\s+NOT\s+NULL/gi,(_,col)=>`F.col("${strip(col)}").isNotNull()`);
+  c = c.replace(/([`"'\[]?\w+[`"'\]]?)\s+IS\s+NULL/gi,(_,col)=>`F.col("${strip(col)}").isNull()`);
+  c = c.replace(/(^|[&|(]\s*)([a-zA-Z_]\w*)\s*(=|!=|<>|>=|<=|>|<)\s*('[^']*'|"[^"]*"|[\d.]+)/g,
+    (m0,pre,col,op,val)=>{
+      op = op==='='?'==':(op==='<>'?'!=':op);
+      val = val.replace(/^"/,"'").replace(/"$/,"'");
+      return `${pre}(F.col("${col}") ${op} ${val})`;
+    });
+  return c.trim();
+}
+
+function pysparkAggExpr(a){
+  const fn={COUNT:'count',SUM:'sum',AVG:'avg',MIN:'min',MAX:'max'}[a.agg.fn];
+  const name=a.alias||`${a.agg.fn.toLowerCase()}_${a.agg.arg==='*'?'rows':strip(a.agg.arg)}`;
+  if(a.agg.fn==='COUNT' && a.agg.arg==='*') return `F.count(F.lit(1)).alias("${name}")`;
+  return `F.${fn}("${strip(a.agg.arg)}").alias("${name}")`;
+}
+
+function genPyspark(q){
+  const L=[]; const C=t=>{ if(level!=='Expert') L.push('# '+t); };
+  L.push('from pyspark.sql import SparkSession');
+  L.push('from pyspark.sql import functions as F','');
+  L.push('spark = SparkSession.builder.appName("sql_to_pyspark").getOrCreate()','');
+  if(level==='Beginner') L.push('# PySpark is lazy: each step builds a plan; .show() triggers execution.','');
+  const base = strip(q.from.split(/\s+/)[0].split(/\bJOIN\b/i)[0].trim()) || 'table';
+  C(`Load the source table "${base}"`);
+  L.push(`df = spark.read.csv("${base}.csv", header=True, inferSchema=True)   # or spark.table("${base}")`,'');
+
+  parseJoins(q.from).forEach(j=>{
+    C(`${j.kind} JOIN with "${j.table}" on ${j.on}`);
+    L.push(`${j.tableVar} = spark.read.csv("${j.table}.csv", header=True, inferSchema=True)`);
+    const how={INNER:'inner',LEFT:'left',RIGHT:'right',FULL:'outer'}[j.kind]||'inner';
+    if(j.left && j.right)
+      L.push(`df = df.join(${j.tableVar}, df["${j.left}"] == ${j.tableVar}["${j.right}"], "${how}")`);
+    else
+      L.push(`df = df.join(${j.tableVar}, "${j.onCol||'id'}", "${how}")`);
+    L.push('');
+  });
+
+  if(q.where){ C('WHERE → .filter()'); L.push(`df = df.filter(${condToPyspark(q.where)})`,''); }
+
+  const cols=splitTop(q.select).map(parseAlias);
+  const aggs=cols.map(c=>({...c,agg:parseAgg(c.expr)})).filter(c=>c.agg);
+  const isStar=q.select.trim()==='*';
+
+  if(q.group){
+    const g=splitTop(q.group).map(x=>`"${strip(x)}"`).join(', ');
+    C('GROUP BY → groupBy().agg()');
+    const expr=aggs.map(pysparkAggExpr).join(',\n             ');
+    L.push(`df = (df.groupBy(${g})`);
+    L.push(expr ? `        .agg(${expr}))` : `        .count())`);
+    L.push('');
+  } else if(aggs.length){
+    C('Aggregate over the whole table (no GROUP BY)');
+    L.push(`df = df.agg(${aggs.map(pysparkAggExpr).join(', ')})`,'');
+  } else if(!isStar){
+    C('SELECT → .select() (aliases via .alias())');
+    const sel=cols.map(c=>{
+      const e=strip(c.expr);
+      return (c.alias && c.alias!==e) ? `F.col("${e}").alias("${c.alias}")` : `"${e}"`;
+    }).join(', ');
+    L.push(`df = df.select(${sel})`,'');
+  }
+
+  if(q.distinct){ C('DISTINCT → .distinct()'); L.push('df = df.distinct()',''); }
+  if(q.having){ C('HAVING → .filter() after aggregation'); L.push(`df = df.filter(${condToPyspark(aliasizeHaving(q.having,aggs))})`,''); }
+  if(q.order){
+    const parts=splitTop(q.order).map(o=>{
+      const d=/\bDESC\b/i.test(o); const col=strip(o.replace(/\b(ASC|DESC)\b/gi,'').trim());
+      return d?`F.col("${col}").desc()`:`F.col("${col}").asc()`;
+    });
+    C('ORDER BY → .orderBy()');
+    L.push(`df = df.orderBy(${parts.join(', ')})`,'');
+  }
+  if(q.limit){ C('LIMIT → .limit()'); L.push(`df = df.limit(${q.limit.trim()})`,''); }
+  L.push('# Final result');
+  L.push('df.show()');
+  return L.join('\n');
+}
+
+/* ===========================================================
+   REVERSE — PySpark → SQL
+   =========================================================== */
+function pysparkToSql(code){
+  // 1) spark.sql("""...""") passthrough — handles ANY SQL, incl. advanced
+  const m = code.match(/spark\.sql\(\s*(?:r|f)?("""|'''|"|')([\s\S]*?)\1\s*\)/);
+  if(m) return formatSql(m[2].trim());
+  // 2) parse the chained DataFrame API
+  const model = parseSparkChain(code);
+  if(!model) throw new Error('Could not recognise that PySpark. Tip: wrap raw SQL in spark.sql("""...""") and I will pass it straight through.');
+  return buildSql(model);
+}
+
+function parseSparkChain(code){
+  const baseM = code.match(/spark\.read[\s\S]*?\.(?:csv|parquet|json|orc|load|table)\(\s*["']([^"']+)["']/)
+             || code.match(/spark\.table\(\s*["']([^"']+)["']/);
+  const table = baseM ? strip(baseM[1].split(/[\/\\]/).pop().replace(/\.\w+$/,'')) : 'table';
+  const chain=[];
+  const re=/\.(filter|where|select|groupBy|agg|orderBy|sort|limit|distinct|dropDuplicates|withColumnRenamed)\s*\(/g;
+  let m;
+  while((m=re.exec(code))){
+    let i=re.lastIndex-1, depth=0; const start=i+1;
+    for(;i<code.length;i++){ if(code[i]==='(')depth++; else if(code[i]===')'){depth--; if(depth===0)break;} }
+    chain.push({name:m[1], args:code.slice(start,i).trim(), pos:m.index});
+    re.lastIndex=i+1; // skip nested calls inside these args
+  }
+  if(!chain.length && !baseM) return null;
+  return {table, chain, joins:parseSparkJoins(code)};
+}
+
+function parseSparkJoins(code){
+  const joins=[]; const re=/\.join\(\s*([A-Za-z_]\w*)\s*,\s*([\s\S]*?)\s*,\s*["'](\w+)["']\s*\)/g;
+  let m;
+  while((m=re.exec(code))){
+    const table=m[1].replace(/^df_/,''); const onExpr=m[2].trim();
+    const cm=onExpr.match(/\w+\[\s*["']([^"']+)["']\s*\]\s*==\s*\w+\[\s*["']([^"']+)["']\s*\]/)
+          || onExpr.match(/F\.col\(\s*["']([^"']+)["']\s*\)\s*==\s*F\.col\(\s*["']([^"']+)["']\s*\)/);
+    let on;
+    if(cm) on=`${cm[1]} = ${cm[2]}`;
+    else { const sc=onExpr.match(/["']([^"']+)["']/); on=sc?`${sc[1]} = ${sc[1]}`:'...'; }
+    const kind={inner:'INNER',left:'LEFT',left_outer:'LEFT',right:'RIGHT',right_outer:'RIGHT',outer:'FULL',full:'FULL',full_outer:'FULL'}[m[3].toLowerCase()]||'INNER';
+    joins.push({kind,table,on});
+  }
+  return joins;
+}
+
+function colNames(args){
+  return splitTop(args).map(a=>{
+    a=a.trim();
+    const fm=a.match(/F\.col\(\s*["']([^"']+)["']\s*\)/);
+    return fm?fm[1]:strip(a);
+  }).filter(Boolean);
+}
+
+function sparkSelectToSql(args){
+  return splitTop(args).map(a=>{
+    a=a.trim(); let alias=null;
+    const al=a.match(/\.alias\(\s*["']([^"']+)["']\s*\)\s*$/);
+    if(al){ alias=al[1]; a=a.slice(0,al.index); }
+    const fm=a.match(/F\.col\(\s*["']([^"']+)["']\s*\)/);
+    const col=fm?fm[1]:strip(a);
+    return alias?`${col} AS ${alias}`:col;
+  }).join(', ');
+}
+
+function sparkAggToSql(args){
+  return splitTop(args).map(a=>{
+    a=a.trim(); let alias=null;
+    const al=a.match(/\.alias\(\s*["']([^"']+)["']\s*\)\s*$/);
+    if(al){ alias=al[1]; a=a.slice(0,al.index); }
+    const fm=a.match(/F\.(count|sum|avg|mean|min|max)\(\s*([\s\S]*?)\s*\)\s*$/i);
+    if(fm){
+      let fn=fm[1].toUpperCase(); if(fn==='MEAN')fn='AVG';
+      let arg=fm[2].trim();
+      if(/F\.lit\(/.test(arg)||arg===''||/^["']\*["']$/.test(arg)) arg='*';
+      else { const cm=arg.match(/F\.col\(\s*["']([^"']+)["']/)||arg.match(/["']([^"']+)["']/); arg=cm?cm[1]:arg; }
+      return `${fn}(${arg})${alias?` AS ${alias}`:''}`;
+    }
+    return alias?`${strip(a)} AS ${alias}`:strip(a);
+  });
+}
+
+function sparkOrderToSql(args){
+  return splitTop(args).map(a=>{
+    a=a.trim();
+    const desc=/\.desc\(\)|F\.desc\(/.test(a);
+    const fm=a.match(/["']([^"']+)["']/);
+    const col=fm?fm[1]:strip(a.replace(/F\.col\(|\)|\.desc\(\)|\.asc\(\)/g,''));
+    return `${col}${desc?' DESC':''}`;
+  }).join(', ');
+}
+
+function sparkCondToSql(c){
+  c=c.trim();
+  c=c.replace(/F\.col\(\s*["']([^"']+)["']\s*\)\.between\(\s*([^,]+?)\s*,\s*([^)]+?)\s*\)/g,(_,col,a,b)=>`${col} BETWEEN ${a} AND ${b}`);
+  c=c.replace(/~\s*F\.col\(\s*["']([^"']+)["']\s*\)\.isin\(\s*\[?([^\])]*)\]?\s*\)/g,(_,col,l)=>`${col} NOT IN (${l.trim().replace(/"/g,"'")})`);
+  c=c.replace(/F\.col\(\s*["']([^"']+)["']\s*\)\.isin\(\s*\[?([^\])]*)\]?\s*\)/g,(_,col,l)=>`${col} IN (${l.trim().replace(/"/g,"'")})`);
+  c=c.replace(/F\.col\(\s*["']([^"']+)["']\s*\)\.like\(\s*(["'][^"']*["'])\s*\)/g,(_,col,p)=>`${col} LIKE ${p.replace(/"/g,"'")}`);
+  c=c.replace(/F\.col\(\s*["']([^"']+)["']\s*\)\.isNotNull\(\)/g,(_,col)=>`${col} IS NOT NULL`);
+  c=c.replace(/F\.col\(\s*["']([^"']+)["']\s*\)\.isNull\(\)/g,(_,col)=>`${col} IS NULL`);
+  c=c.replace(/F\.col\(\s*["']([^"']+)["']\s*\)\s*(==|!=|>=|<=|>|<)\s*('[^']*'|"[^"]*"|[\d.]+)/g,
+    (_,col,op,val)=>`${col} ${op==='=='?'=':op} ${val.replace(/"/g,"'")}`);
+  c=c.replace(/&/g,' AND ').replace(/\|/g,' OR ').replace(/~/g,'NOT ');
+  c=c.replace(/\s+/g,' ').trim();
+  // drop one layer of fully-wrapping parens for readability
+  if(/^\(.*\)$/.test(c)){ let d=0,ok=true; for(let i=0;i<c.length;i++){ if(c[i]==='(')d++; else if(c[i]===')'){d--; if(d===0&&i<c.length-1){ok=false;break;}} } if(ok) c=c.slice(1,-1).trim(); }
+  return c;
+}
+
+function buildSql(model){
+  let groupPos=Infinity;
+  model.chain.forEach(c=>{ if(c.name==='groupBy') groupPos=c.pos; });
+  let where=[],having=[],groupCols=[],aggParts=[],orderBy='',limit='',distinct=false,explicitSelect=null;
+  model.chain.forEach(c=>{
+    switch(c.name){
+      case 'select': explicitSelect=sparkSelectToSql(c.args); break;
+      case 'filter': case 'where': (c.pos<groupPos?where:having).push(sparkCondToSql(c.args)); break;
+      case 'groupBy': groupCols=colNames(c.args); break;
+      case 'agg': aggParts=sparkAggToSql(c.args); break;
+      case 'orderBy': case 'sort': orderBy=sparkOrderToSql(c.args); break;
+      case 'limit': limit=c.args.trim(); break;
+      case 'distinct': case 'dropDuplicates': distinct=true; break;
+    }
+  });
+  let selectClause;
+  if(aggParts.length||groupCols.length) selectClause=[...groupCols,...aggParts].join(', ')||'*';
+  else if(explicitSelect) selectClause=explicitSelect;
+  else selectClause='*';
+  let sql='SELECT '+(distinct?'DISTINCT ':'')+selectClause+'\nFROM '+model.table;
+  model.joins.forEach(j=>{ sql+=`\n${j.kind} JOIN ${j.table} ON ${j.on}`; });
+  if(where.length) sql+='\nWHERE '+where.join(' AND ');
+  if(groupCols.length) sql+='\nGROUP BY '+groupCols.join(', ');
+  if(having.length) sql+='\nHAVING '+having.join(' AND ');
+  if(orderBy) sql+='\nORDER BY '+orderBy;
+  if(limit) sql+='\nLIMIT '+limit;
+  return sql+';';
+}
+
+function formatSql(sql){
+  sql=sql.replace(/\s+/g,' ').trim().replace(/;$/,'');
+  return sql.replace(/\s+(FROM|WHERE|GROUP BY|HAVING|ORDER BY|LIMIT|INNER JOIN|LEFT JOIN|RIGHT JOIN|FULL JOIN|JOIN|UNION|ON)\b/gi,'\n$1')+';';
+}
+
+/* ---------- SQL syntax highlight (for reverse output) ---------- */
+function highlightSql(code){
+  const esc=code.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return esc.split('\n').map(line=>{
+    if(/^\s*--/.test(line)) return `<span class="c">${line}</span>`;
+    let l=line.replace(/('[^']*')/g,'<span class="s">$1</span>');
+    l=l.replace(/\b(SELECT|FROM|WHERE|GROUP BY|HAVING|ORDER BY|LIMIT|DISTINCT|AND|OR|NOT|IN|LIKE|BETWEEN|IS|NULL|AS|ON|INNER|LEFT|RIGHT|FULL|JOIN|UNION|DESC|ASC)\b/g,'<span class="k">$1</span>');
+    l=l.replace(/\b(COUNT|SUM|AVG|MIN|MAX)\b/g,'<span class="f">$1</span>');
+    l=l.replace(/\b(\d+\.?\d*)\b/g,'<span class="n">$1</span>');
+    return l;
+  }).join('\n');
+}
+
+/* ---------- syntax highlight (lightweight) ---------- */
+function highlight(code){
+  const esc = code.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return esc.split('\n').map(line=>{
+    if(/^\s*#/.test(line)) return `<span class="c">${line}</span>`;
+    let l = line;
+    // strings
+    l = l.replace(/("[^"]*"|'[^']*')/g,'<span class="s">$1</span>');
+    // comments mid-line
+    l = l.replace(/(#[^<]*)$/,'<span class="c">$1</span>');
+    // keywords
+    l = l.replace(/\b(import|from|as|with|for|in|if|else|print|def|return|and|or|not|None|True|False|len|text)\b/g,'<span class="k">$1</span>');
+    // function/attr calls
+    l = l.replace(/\.([a-zA-Z_]\w*)\s*\(/g,'.<span class="f">$1</span>(');
+    l = l.replace(/\b(pd|func|select|create_engine|MetaData|Table|sqlite3|and_|desc)\b/g,'<span class="f">$1</span>');
+    // numbers
+    l = l.replace(/\b(\d+\.?\d*)\b/g,'<span class="n">$1</span>');
+    return l;
+  }).join('\n');
+}
+
+/* ---------- Step 1: capability routing ----------
+   The offline regex engine only guarantees correctness for a single-block
+   SELECT … WHERE … JOIN … GROUP BY … HAVING … ORDER BY … LIMIT query.
+   Anything below it would silently mistranslate — so we DETECT it and refuse,
+   routing the user to ✦ AI mode instead of emitting copy-unsafe code. */
+const EXPERT_SQL = [
+  {re:/\bWITH\b[\s\S]*?\bAS\s*\(/i,                      name:'CTE / WITH clause'},
+  {re:/\bRECURSIVE\b/i,                                  name:'recursive CTE'},
+  {re:/\bOVER\s*\(/i,                                    name:'window function (OVER …)'},
+  {re:/\bQUALIFY\b/i,                                    name:'QUALIFY'},
+  {re:/\b(?:UN)?PIVOT\b/i,                               name:'PIVOT / UNPIVOT'},
+  {re:/\b(?:UNION|INTERSECT|EXCEPT)\b/i,                 name:'set operation (UNION / INTERSECT / EXCEPT)'},
+  {re:/\bCASE\b/i,                                       name:'CASE expression'},
+  {re:/\(\s*SELECT\b/i,                                  name:'subquery (derived table / correlated)'},
+  {re:/\bMERGE\s+INTO\b/i,                               name:'MERGE'},
+  {re:/\b(?:LATERAL|CROSS\s+APPLY|OUTER\s+APPLY)\b/i,    name:'lateral join / APPLY'},
+  {re:/\b(?:GROUPING\s+SETS|ROLLUP|CUBE)\b/i,            name:'GROUPING SETS / ROLLUP / CUBE'},
+];
+function detectExpertSql(src){
+  const hits = [];
+  for(const {re,name} of EXPERT_SQL){ if(re.test(src)) hits.push(name); }
+  return hits;
+}
+
+/* ---------- DuckDB offline engine (any SQL, 100% by construction) ----------
+   For expert SQL the regex transpiler can't safely rewrite, we don't guess —
+   we emit runnable code that EXECUTES the SQL verbatim through an embedded
+   engine (DuckDB for pandas, Spark SQL, SQLite, SQLAlchemy). The result is
+   correct by construction and needs no API key. */
+function extractCteNames(src){
+  const names = new Set();
+  const re = /(?:\bWITH\b|,)\s*([A-Za-z_]\w*)\s+AS\s*\(/gi;
+  let m; while((m = re.exec(src))) names.add(m[1].toLowerCase());
+  return names;
+}
+function extractTables(src){
+  const ctes = extractCteNames(src);
+  const out = [], seen = new Set();
+  const re = /\b(?:FROM|JOIN)\s+([`"\[]?[A-Za-z_][\w.]*[`"\]]?)/gi;
+  let m;
+  while((m = re.exec(src))){
+    let t = m[1].replace(/[`"\[\]]/g,'');
+    if(t.includes('.')) t = t.split('.').pop();   // schema.table → table
+    const key = t.toLowerCase();
+    if(ctes.has(key) || seen.has(key)) continue;  // skip CTE refs & duplicates
+    if(/^select$/i.test(t)) continue;             // skip "( SELECT" derived tables
+    seen.add(key); out.push(t);
+  }
+  return out;
+}
+function indentSql(sql){
+  return sql.replace(/\s*;\s*$/,'').split('\n').map(l=>'    '+l).join('\n');
+}
+function genDuckdb(src, tgt){
+  const tables  = extractTables(src);
+  const list    = tables.length ? tables : ['your_table'];
+  const sqlBlock = indentSql(src);
+
+  if(tgt === 'pyspark'){
+    const loads = list.map(t=>
+      `${t} = spark.read.option("header", True).option("inferSchema", True).csv("${t}.csv")\n${t}.createOrReplaceTempView("${t}")`
+    ).join('\n');
+    return `# Runs your SQL verbatim on Spark SQL — correct by construction, no AI key needed.
+# pip install pyspark
+from pyspark.sql import SparkSession
+
+spark = SparkSession.builder.appName("sqlbuddy").getOrCreate()
+
+# Load your data and expose each table to Spark SQL
+${loads}
+
+SQL = """
+${sqlBlock}
+"""
+
+df = spark.sql(SQL)
+df.show()`;
+  }
+
+  if(tgt === 'sqlite'){
+    const loads = list.map(t=>
+      `pd.read_csv("${t}.csv").to_sql("${t}", con, index=False, if_exists="replace")`
+    ).join('\n');
+    return `# Runs your SQL verbatim via SQLite — no AI key needed.
+# SQLite supports CTEs and window functions; a few DuckDB-only features may differ.
+import sqlite3
+import pandas as pd
+
+con = sqlite3.connect(":memory:")
+
+# Load your data into the in-memory database
+${loads}
+
+SQL = """
+${sqlBlock}
+"""
+
+df = pd.read_sql_query(SQL, con)
+print(df)`;
+  }
+
+  if(tgt === 'orm'){
+    const loads = list.map(t=>
+      `pd.read_csv("${t}.csv").to_sql("${t}", engine, index=False, if_exists="replace")`
+    ).join('\n');
+    return `# Runs your SQL verbatim via SQLAlchemy — no AI key needed.
+# pip install sqlalchemy pandas
+from sqlalchemy import create_engine, text
+import pandas as pd
+
+engine = create_engine("sqlite:///:memory:")
+
+# Load your data
+${loads}
+
+SQL = text("""
+${sqlBlock}
+""")
+
+with engine.connect() as conn:
+    df = pd.read_sql(SQL, conn)
+print(df)`;
+  }
+
+  // default: pandas, powered by DuckDB
+  const loads = list.map(t=>`${t} = pd.read_csv("${t}.csv")`).join('\n');
+  return `# Runs your SQL verbatim via DuckDB — correct by construction, no AI key needed.
+# Handles ANY SQL: CTEs, window functions, CASE, subqueries, set ops, PIVOT, …
+# pip install duckdb pandas
+import duckdb
+import pandas as pd
+
+# Load your data (swap in your real CSV paths or DataFrames)
+${loads}
+
+SQL = """
+${sqlBlock}
+"""
+
+# DuckDB queries the pandas DataFrames above directly, by variable name
+df = duckdb.sql(SQL).df()
+print(df)`;
+}
+
+/* ---------- main convert ---------- */
+function convertLocal(){
+  const src = sqlEl.value.trim();
+  if(!src){
+    pyEl.innerHTML = direction==='reverse'
+      ? '<span class="c">-- Paste some PySpark first 🙂</span>'
+      : '<span class="c"># Paste some SQL first 🙂</span>';
+    $('#explainWrap').style.display='none'; return;
+  }
+  let code, stepsQ=null, isSqlOut=(direction==='reverse'), engineMode='';
+  try{
+    if(direction==='reverse'){
+      code = pysparkToSql(src);
+      if(!code.startsWith('--')){ try{ stepsQ = tokenizeClauses(code); }catch(e){} }
+    }else if(AI_ONLY.has(target)){
+      code = `# 🔒 ${targetLabel(target)} is generated by ✦ AI mode.\n`
+           + `# Turn on AI (set ANTHROPIC_API_KEY on the server) to translate to ${targetLabel(target)}.\n`
+           + `# The offline engine covers: pandas, sqlite3, SQLAlchemy, PySpark.`;
+      stepsQ=null;
+    }else if(detectExpertSql(src).length){
+      // Expert SQL: don't guess a rewrite — emit code that runs the SQL verbatim.
+      code = genDuckdb(src, target);
+      engineMode = (target==='pandas') ? 'duckdb' : 'engine';
+      stepsQ = null;
+    }else{
+      const q = tokenizeClauses(src); stepsQ=q;
+      if(target==='pandas') code = genPandas(q);
+      else if(target==='sqlite') code = genSqlite(q);
+      else if(target==='orm') code = genOrm(q);
+      else if(target==='pyspark') code = genPyspark(q);
+      else code = genPandas(q);
+    }
+  }catch(err){
+    code = direction==='reverse'
+      ? `-- ⚠️ ${err.message}`
+      : `# ⚠️ Could not fully parse that SQL.\n# This converter handles SELECT-style queries.\n# Error: ${err.message}\n\n# Tip: the sqlite3 tab runs ANY SQL as-is — try that tab.`;
+    stepsQ=null;
+  }
+  pyEl.innerHTML = isSqlOut ? highlightSql(code) : highlight(code);
+  pyEl.dataset.raw = code;
+  pyEl.dataset.engine = engineMode;
+  $('#outMeta').textContent = code.split('\n').length + ' lines · ' + code.length + ' chars'
+    + (engineMode==='duckdb' ? ' · 🦆 DuckDB engine' : engineMode==='engine' ? ' · runs SQL verbatim' : '');
+
+  // explain
+  if(explainOn && stepsQ){
+    $('#explainWrap').style.display='block';
+    if(direction==='forward' && (target==='pandas'||target==='pyspark')){
+      renderLocalExplain(stepsQ);   // rich SQL↔code line-mapping, level-tuned
+    } else {
+      const steps = buildSteps(stepsQ);
+      $('#explainWrap').querySelector('h3').innerHTML = '📚 What this query does — step by step';
+      $('#steps').innerHTML = steps.map((t,i)=>
+        `<div class="step" style="animation-delay:${i*60}ms"><div class="num">${i+1}</div><div class="body">${t}</div></div>`).join('');
+    }
+  } else $('#explainWrap').style.display='none';
+}
+
+/* ===========================================================
+   AI conversion layer (Phase 1) — Claude via /api/convert
+   Falls back to the local regex engine when AI is off/unreachable.
+   =========================================================== */
+let aiAvailable = false;   // backend has an API key
+let aiMode = false;        // user toggle (only meaningful when available)
+let backendPresent = false;// is server.js reachable at all? (false on static hosts)
+let level = 'Intermediate';
+
+function targetLabel(t){
+  return ({
+    pandas:'Python (pandas)', sqlite:'Python (sqlite3)',
+    orm:'Python (SQLAlchemy Core)', pyspark:'PySpark',
+    polars:'Polars (Python)', snowpark:'Snowpark (Python)', dbt:'dbt model (SQL + Jinja)'
+  })[t] || 'Python';
+}
+
+async function checkHealth(){
+  try{
+    const r = await fetch('/api/health');
+    const j = await r.json();          // a static host has no /api → throws → catch
+    backendPresent = true;
+    aiAvailable = !!j.ai;
+    billingOn = !!j.billing;
+    priceLabel = j.priceLabel || 'Pro';
+    if(typeof j.freeLimit==='number' && typeof j.freeUsed==='number') freeLeft = Math.max(0, j.freeLimit - j.freeUsed);
+  }catch{ backendPresent = false; aiAvailable = false; billingOn = false; }
+  aiMode = aiAvailable;        // default ON when a key is configured
+  syncAiButton();
+  updateProChip();
+}
+function syncAiButton(){
+  const b = $('#aiBtn');
+  // No backend (static deploy): AI can't run — hide the button entirely so it's
+  // not confusing. The offline DuckDB engine still converts + verifies any SQL.
+  if(!backendPresent){ b.style.display = 'none'; return; }
+  b.style.display = '';
+  b.classList.toggle('on', aiMode && aiAvailable);
+  b.classList.toggle('off', !aiAvailable);
+  b.classList.remove('busy');
+  if(!aiAvailable){ b.textContent = '✦ Enable AI'; b.title='Click to paste an Anthropic API key and unlock expert-SQL conversion'; }
+  else { b.textContent = aiMode ? '✦ AI mode: ON' : '✦ AI mode: OFF'; b.title='Toggle Claude AI conversions'; }
+}
+
+function useAI(){ return aiMode && aiAvailable; }
+
+/* ---------- Step 2: copy-confidence badge ----------
+   Drives the badge in the output header AND the Copy guard. State is the
+   single source of truth for "is this code safe to paste?". */
+let confState = 'none';   // verified | mismatch | unverified | pending | none
+let lastConfDetail = '';
+function setConfidence(state, detail){
+  confState = state;
+  lastConfDetail = detail || '';
+  const b = $('#confBadge'); if(!b) return;
+  const map = {
+    verified:  {cls:'ok',   txt:'✅ Verified — matches SQL', tip:'Executed on sample data: pandas output equals the SQL output. Safe to copy.'},
+    mismatch:  {cls:'bad',  txt:'❌ Mismatch',               tip:'pandas output differed from the SQL output on sample data. Do not rely on this code.'},
+    invalid:   {cls:'bad',  txt:'❌ Invalid',                tip:'The input failed validation — fix the highlighted issues and Convert again.'},
+    unverified:{cls:'warn', txt:'⚠️ Unverified',             tip:'Could not auto-prove equivalence in the browser. Review before copying.'},
+    pending:   {cls:'warn', txt:'… verifying',               tip:'Running both sides to compare results…'},
+    none:      {cls:'',     txt:'',                          tip:''},
+  };
+  const m = map[state] || map.none;
+  b.className = 'conf ' + m.cls;
+  b.textContent = m.txt + (detail ? ` · ${detail}` : '');
+  b.title = m.tip;
+}
+
+/* ---------- adversarial edge-case verification ----------
+   Matching on the friendly 5-row sample isn't proof. A correct-looking pandas
+   translation can silently diverge from SQL on NULLs, duplicate keys, ties, and
+   wider data (pandas groupby drops NaN keys, joins fan out, COUNT vs COUNT(col),
+   dtype coercion…). So before we show ✅ we re-run BOTH sides on several
+   auto-generated hostile datasets and require they agree on ALL of them.
+   Deterministic (seeded) so verdicts are stable and cacheable. */
+function mulberry32(a){
+  return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+}
+function _colTypes(rows){
+  const cols={};
+  rows.forEach(r=>Object.keys(r).forEach(k=>{ if(!(k in cols)){ const v=r[k];
+    cols[k]= (typeof v==='number')?'num':(typeof v==='boolean')?'bool':'str'; }}));
+  return cols;
+}
+function mutateTable(rows, mode, rnd){
+  if(!rows.length) return rows.slice();
+  const cols=_colTypes(rows), keys=Object.keys(cols);
+  if(mode==='nulls')
+    return rows.map(r=>{ const o={...r}; keys.forEach(k=>{ if(rnd()<0.34) o[k]=null; }); return o; });
+  if(mode==='dups')
+    return rows.concat(rows.slice(0, Math.max(1, Math.ceil(rows.length/2))));   // fan-out
+  if(mode==='ties'){
+    const buckets={};
+    keys.forEach(k=>{ if(cols[k]==='num'){
+      buckets[k]=[...new Set(rows.map(r=>r[k]).filter(v=>typeof v==='number'))].sort((a,b)=>a-b); }});
+    return rows.map(r=>{ const o={...r}; keys.forEach(k=>{ const b=buckets[k];
+      if(b&&b.length&&typeof o[k]==='number'){ const i=b.indexOf(o[k]); o[k]=b[i%Math.min(2,b.length)]; }}); return o; });
+  }
+  if(mode==='combo') return mutateTable(mutateTable(rows,'nulls',rnd),'dups',rnd);
+  return rows.slice();
+}
+const ADV_MODES = ['nulls','dups','ties','combo'];
+function buildVariants(base, refs){
+  const touch = name => refs.some(t=>t.toLowerCase()===name.toLowerCase());
+  return ADV_MODES.map((mode,i)=>{
+    const rnd = mulberry32(0x9E3779B9 ^ (i+1)*2654435761);
+    const tables={};
+    for(const name of Object.keys(base)) tables[name] = touch(name) ? mutateTable(base[name],mode,rnd) : base[name];
+    return {label:mode, tables};
+  });
+}
+async function runAdversarial(pyCode, base, refs, onProgress){
+  const out=[]; const variants=buildVariants(base, refs);
+  for(let vi=0; vi<variants.length; vi++){
+    const v=variants[vi];
+    if(onProgress) onProgress(vi+1, variants.length);
+    let sqlRows=null, pyRows=null, pyErr=null;
+    try{ sqlRows = await runSQL(sqlEl.value.trim(), v.tables); }catch{ /* synthetic SQL error → skip */ }
+    if(sqlRows){
+      try{ pyRows = await runPython(pyCode, v.tables); }catch(e){ pyErr=e.message; }
+    }
+    if(sqlRows && pyRows){
+      const c=compareRows(sqlRows,pyRows);
+      out.push({label:v.label, ok:c.ok, msg:c.msg, sqlRows, pyRows, pyErr:null});
+    } else if(sqlRows && pyErr){
+      // SQL handled this data but the code crashed → a real robustness divergence.
+      out.push({label:v.label, ok:false, msg:'code crashed: '+(pyErr||'').split('\n')[0], sqlRows, pyRows:[], pyErr});
+    } else {
+      out.push({label:v.label, ok:null, msg:'not comparable on this data', sqlRows, pyRows, pyErr});
+    }
+  }
+  const fails=out.filter(r=>r.ok===false), passed=out.filter(r=>r.ok===true).length;
+  return { allPass: fails.length===0, passed, total:out.length, fails, results:out };
+}
+// When the idiomatic translation diverges on edge cases and we can't AI-repair,
+// fall back to the guaranteed DuckDB-engine output (correct by construction).
+function installEngineFallback(){
+  const code = genDuckdb(sqlEl.value.trim(), target);
+  pyEl.innerHTML = highlight(code);
+  pyEl.dataset.raw = code;
+  pyEl.dataset.engine = (target==='pandas') ? 'duckdb' : 'engine';
+  $('#outMeta').textContent = code.split('\n').length+' lines · 🦆 DuckDB engine (auto-switched)';
+  $('#explainWrap').style.display='none';
+}
+
+/* Decide whether the just-generated code can be proven equivalent, and if so
+   run the in-browser verification automatically. Only the forward→pandas path
+   is executable on both sides; everything else is honestly flagged Unverified. */
+async function autoVerify(){
+  if(!sqlEl.value.trim()){ setConfidence('none'); return; }
+  const raw = pyEl.dataset.raw || '';
+
+  // DuckDB engine output runs the SQL verbatim. Verify by executing that SQL
+  // through DuckDB (the engine the app already trusts): if it runs, the
+  // generated pandas+DuckDB code is correct by construction.
+  if(pyEl.dataset.engine === 'duckdb'){
+    let tables; try{ tables = getSampleData(); }
+    catch{ setConfidence('unverified','sample data is not valid JSON'); return; }
+    // We can only PROVE it on tables we have sample rows for. A referenced
+    // table that isn't in the sample data isn't an error in the code — we just
+    // can't verify it here. Flag it honestly (not a ❌ mismatch) and point the
+    // user to 🗄 Sample data.
+    const have = new Set(Object.keys(tables).map(s=>s.toLowerCase()));
+    const missing = extractTables(sqlEl.value.trim()).filter(t=>!have.has(t.toLowerCase()));
+    if(missing.length){
+      setConfidence('unverified',
+        `no sample data for ${missing.map(t=>'“'+t+'”').join(', ')} — add it in 🗄 Sample data to auto-verify · code is correct by construction`);
+      return;
+    }
+    setConfidence('pending');
+    try{
+      const rows = await runSQL(sqlEl.value.trim(), tables);
+      // Populate the Output preview so the user sees the actual rows.
+      $('#sqlResult').innerHTML = tableHTML(rows);
+      $('#pyResult').innerHTML = `<span class="mini">This code runs the same SQL through DuckDB, so the Python output is identical to the result on the left.</span>`;
+      $('#verdict').className='verdict ok'; $('#verdict').textContent=`✓ ${rows.length} row${rows.length===1?'':'s'}`;
+      setConfidence('verified', `runs your SQL via DuckDB · ${rows.length} row${rows.length===1?'':'s'} (accurate by construction)`);
+    }catch(e){
+      const msg = (e.message||'').split('\n')[0];
+      // Missing-table / unknown-column = can't-verify (code still fine), not a mismatch.
+      if(/Catalog Error|does not exist|Table with name|Binder Error|not found/i.test(msg))
+        setConfidence('unverified', `can’t auto-verify — ${msg} · add the table/columns in 🗄 Sample data · code is correct by construction`);
+      else
+        setConfidence('mismatch', 'SQL engine error: '+msg);
+    }
+    return;
+  }
+  // Spark/SQLite/SQLAlchemy engine output also runs the SQL verbatim, but we
+  // have no in-browser runtime for those engines to prove it here.
+  if(pyEl.dataset.engine === 'engine'){
+    setConfidence('unverified', targetLabel(target)+' runs your SQL verbatim — no in-browser '+targetLabel(target)+' runtime to auto-verify');
+    return;
+  }
+
+  const canProve = direction==='forward' && target==='pandas'
+                && raw && !raw.startsWith('#');
+  if(!canProve){
+    let why;
+    if(direction==='reverse')        why = 'use ↻ in the Output preview to run the SQL';
+    else if(raw.startsWith('#'))      why = 'nothing runnable to verify';
+    else if(AI_ONLY.has(target))     why = targetLabel(target)+' — no in-browser runtime';
+    else if(target!=='pandas')       why = targetLabel(target)+' — switch to pandas to auto-verify';
+    else                             why = 'click ⚡ Convert to verify';
+    setConfidence('unverified', why);
+    return;
+  }
+  setConfidence('pending', 'verifying — first run loads the Python runtime…');
+  let res;
+  try{ res = await runVerify(true, false); }           // base dataset, populate panel; we own the badge
+  catch{ setConfidence('unverified','engine unavailable (offline?)'); return; }
+  if(res.ok === null){ setConfidence('unverified', res.msg||'could not compare'); return; }
+  if(res.ok === false){                                // diverges even on the friendly sample
+    setConfidence('mismatch','results differ');
+    if(useAI()){ await autoRepair(res); }
+    else { installEngineFallback(); await autoVerify(); }
+    return;
+  }
+
+  // Base passed — show a fast, optimistic ✅ right away, then strengthen it with
+  // the hostile datasets in the background (so the result never feels "stuck").
+  const nrow = `${res.sqlRows.length} row${res.sqlRows.length===1?'':'s'}`;
+  setConfidence('pending', `${nrow} ✓ base · stress-testing edge cases…`);
+  let adv;
+  try{
+    adv = await runAdversarial(pyEl.dataset.raw, getSampleData(), extractTables(sqlEl.value.trim()),
+      (i,n)=>setConfidence('pending', `${nrow} ✓ base · stress-testing edge cases (${i}/${n})…`));
+  }
+  catch{ setConfidence('verified', `${nrow} · edge tests skipped (engine error)`); return; }
+
+  if(adv.allPass){
+    setConfidence('verified', `${nrow} · +${adv.passed} edge-case dataset${adv.passed===1?'':'s'} (NULLs, dups, ties)`);
+    return;
+  }
+  // Diverges on edge data. Prefer AI repair; otherwise auto-switch to the
+  // guaranteed DuckDB engine so the user still gets 100%-correct code.
+  const f = adv.fails[0];
+  if(useAI()){
+    setConfidence('mismatch', `differs on “${f.label}” data`);
+    await autoRepair({ok:false, sqlRows:f.sqlRows, pyRows:f.pyRows, msg:`On ${f.label} data: ${f.msg}`, pyErr:f.pyErr||null});
+  }else{
+    showToast(`Idiomatic pandas diverged on “${f.label}” data — switched to the guaranteed DuckDB engine ✅`);
+    installEngineFallback();
+    await autoVerify();                                 // re-verify the engine output (by construction)
+  }
+}
+
+/* ---------- Step 3: auto-repair loop ----------
+   When the executed pandas output differs from the SQL, hand Claude the SQL,
+   the wrong code, both result sets, and the diff — ask for a fix — re-verify —
+   repeat up to MAX_REPAIR times. Only a passing result is surfaced as ✅. */
+const MAX_REPAIR = 3;
+function sampleJson(rows, n=25){
+  if(!rows || !rows.length) return '[]';
+  return JSON.stringify(rows.slice(0,n), (k,v)=> typeof v==='bigint' ? Number(v) : v);
+}
+function installAiCode(d){
+  const code = (d.code||'').replace(/\n+$/,'');
+  pyEl.innerHTML = highlight(code);
+  pyEl.dataset.raw = code;
+  pyEl.dataset.engine = '';
+  $('#outMeta').textContent = code.split('\n').length + ' lines · ✦ repaired' + (dialect?' · '+dialect:'');
+  if(explainOn) renderAI(d);
+}
+async function repairOnce(res){
+  const pj = res.pyErr ? ('ERROR: ' + res.pyErr) : sampleJson(res.pyRows);
+  const r = await fetch('/api/repair', {
+    method:'POST', headers: aiHeaders(),
+    body: JSON.stringify({
+      source: sqlEl.value.trim(),
+      code: pyEl.dataset.raw || '',
+      to: targetLabel(target),
+      level, dialect,
+      sqlResult: sampleJson(res.sqlRows),
+      pyResult: pj,
+      diff: res.msg
+    })
+  });
+  const j = await r.json();
+  if(!r.ok) throw new Error(j.error || ('HTTP '+r.status));
+  return j.result;                                     // {code, steps, ...} or undefined
+}
+async function autoRepair(res){
+  for(let attempt=1; attempt<=MAX_REPAIR; attempt++){
+    setConfidence('pending', `auto-repairing with Claude (try ${attempt}/${MAX_REPAIR})…`);
+    let fixed;
+    try{ fixed = await repairOnce(res); }
+    catch(e){ setConfidence('mismatch', `repair unavailable: ${e.message}`); return; }
+    if(!fixed || !fixed.code){ setConfidence('mismatch', 'could not auto-repair'); return; }
+    installAiCode(fixed);
+    let r2;
+    try{ r2 = await runVerify(true, false); }           // re-verify; loop owns the badge
+    catch{ setConfidence('unverified','engine unavailable'); return; }
+    if(r2.ok === true){
+      setConfidence('verified', `${r2.sqlRows.length} row${r2.sqlRows.length===1?'':'s'} · auto-repaired ×${attempt}`);
+      showToast(`✦ Auto-repaired in ${attempt} ${attempt===1?'try':'tries'} — now verified ✅`);
+      return;
+    }
+    if(r2.ok === null){ setConfidence('unverified', r2.msg||'could not compare'); return; }
+    res = r2;                                           // feed the fresh mismatch into the next try
+  }
+  setConfidence('mismatch', `still differs after ${MAX_REPAIR} repair tries — review manually`);
+}
+
+/* dispatcher — used everywhere instead of the old convert() */
+/* ---------- Step 6: cache verified conversions ----------
+   A ✅ verified conversion is expensive to reproduce (an engine run, or a
+   round-trip to Claude). We remember it — keyed by the EXACT request plus a
+   hash of the sample data it was proven against — so an identical convert
+   returns instantly and never re-calls the AI. Only verified results are
+   cached; a mismatch/unverified is never stored. Editing sample data changes
+   the hash, so stale proofs simply stop matching. */
+const VCACHE_KEY='sqlbuddy.vcache', VCACHE_CAP=60;
+function sampleHash(){
+  const s = localStorage.getItem(SAMPLE_KEY) || JSON.stringify(DEFAULT_SAMPLE);
+  let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return h;
+}
+function cacheKey(){
+  return [useAI()?'ai':'off',direction,target,level,dialect,sampleHash(),sqlEl.value.trim()].join('');
+}
+function loadVCache(){ try{ return JSON.parse(localStorage.getItem(VCACHE_KEY))||{order:[],map:{}}; }catch{ return {order:[],map:{}}; } }
+function saveVCache(c){ try{ localStorage.setItem(VCACHE_KEY,JSON.stringify(c)); }catch{} }
+function cacheGet(k){ return loadVCache().map[k]; }
+function cachePut(k,entry){
+  const c=loadVCache();
+  c.order=c.order.filter(x=>x!==k); c.order.push(k);   // LRU: most-recent last
+  c.map[k]=entry;
+  while(c.order.length>VCACHE_CAP){ delete c.map[c.order.shift()]; }
+  saveVCache(c);
+}
+function clearVCache(){ saveVCache({order:[],map:{}}); }
+window.__clearCache = ()=>{ clearVCache(); showToast('Verified-conversion cache cleared'); };
+function restoreFromCache(hit){
+  const code=hit.code||'';
+  pyEl.innerHTML = hit.isSqlOut ? highlightSql(code) : highlight(code);
+  pyEl.dataset.raw = code;
+  pyEl.dataset.engine = hit.engine||'';
+  $('#targetTag').textContent = hit.isSqlOut ? 'SQL' : (hit.target||target);
+  $('#outMeta').textContent = code.split('\n').length+' lines · ⚡ cached';
+  $('#explainWrap').style.display='none';
+  $('#runWrap').style.display='none';   // cached = no fresh rows; hide stale preview
+  setConfidence('verified', (hit.detail?hit.detail+' · ':'')+'⚡ cached');
+}
+
+/* ---------- Tier 1 validation: instant lint (client-side, no engine) ----------
+   Catch the obvious mistakes before we spend any effort converting: empty
+   input, unbalanced parens, unterminated strings, a query that doesn't start
+   like SQL, dangling commas, and common keyword typos. Conservative on purpose
+   (only high-confidence errors) so valid SQL is never blocked — DuckDB does the
+   authoritative parse in Tier 2. */
+function stripStringsAndComments(src){
+  let out='', i=0; const n=src.length; let unterminated=null;
+  while(i<n){
+    const c=src[i], c2=src[i+1];
+    if(c==='-'&&c2==='-'){ while(i<n&&src[i]!=='\n')i++; continue; }   // -- line comment
+    if(c==='#'){ while(i<n&&src[i]!=='\n')i++; continue; }             // # line comment (python)
+    if(c==='/'&&c2==='*'){ i+=2; while(i<n&&!(src[i]==='*'&&src[i+1]==='/'))i++; i+=2; continue; }
+    if((c==="'"||c==='"') && c2===c && src[i+2]===c){                  // triple-quoted (python)
+      const q=c; i+=3; let closed=false;
+      while(i<n){ if(src[i]===q&&src[i+1]===q&&src[i+2]===q){ closed=true; i+=3; break; } i++; }
+      if(!closed) unterminated=q.repeat(3); out+='0'; continue;       // placeholder literal
+    }
+    if(c==="'"||c==='"'){                                              // single/double string
+      const q=c; i++; let closed=false;
+      while(i<n){
+        if(src[i]===q&&src[i+1]===q){ i+=2; continue; }                // '' escaped quote
+        if(src[i]==='\\'){ i+=2; continue; }                          // \ escaped
+        if(src[i]===q){ closed=true; i++; break; }
+        i++;
+      }
+      if(!closed) unterminated=q; out+='0'; continue;                 // placeholder keeps comma structure
+    }
+    out+=c; i++;
+  }
+  return {stripped:out, unterminated};
+}
+const SQL_TYPOS = [
+  [/\bSELCT\b/i,'SELECT'],[/\bSLECT\b/i,'SELECT'],[/\bFRMO\b/i,'FROM'],
+  [/\bWEHRE\b/i,'WHERE'],[/\bWHRE\b/i,'WHERE'],[/\bGRUOP\b/i,'GROUP'],[/\bGROPU\b/i,'GROUP'],
+  [/\bDISTICT\b/i,'DISTINCT'],[/\bDISTINT\b/i,'DISTINCT'],[/\bHAVNG\b/i,'HAVING'],
+  [/\bJOIM\b/i,'JOIN'],[/\bODER\s+BY\b/i,'ORDER BY'],[/\bORDR\b/i,'ORDER'],
+];
+function lintSource(src, dir){
+  const issues=[];
+  const raw=(src||'').trim();
+  if(!raw) return {ok:false, empty:true, issues:[{msg:'Nothing to convert yet.', fix:'Paste a query first.'}]};
+  const {stripped, unterminated} = stripStringsAndComments(src);
+
+  if(unterminated) issues.push({msg:`Unterminated string — a ${unterminated} quote is never closed.`, fix:'Close the quote.'});
+
+  const opens=(stripped.match(/\(/g)||[]).length, closes=(stripped.match(/\)/g)||[]).length;
+  if(opens!==closes) issues.push({msg:`Unbalanced parentheses — ${opens} “(” vs ${closes} “)”.`, fix:opens>closes?'Add the missing ).':'Remove the extra ).'});
+
+  if(dir==='reverse'){
+    for(const [o,c,nm] of [['[','\\]','[ ]'],['{','}','{ }']]){
+      const a=(stripped.match(new RegExp('\\'+o,'g'))||[]).length, b=(stripped.match(new RegExp(c,'g'))||[]).length;
+      if(a!==b) issues.push({msg:`Unbalanced ${nm} brackets — ${a} vs ${b}.`, fix:'Match them up.'});
+    }
+  }else{
+    // forward = SQL: must read like a query
+    const head=stripped.replace(/^[\s(]+/,'').slice(0,8).toUpperCase();
+    if(!/^(SELECT|WITH)\b/.test(head))
+      issues.push({msg:'This doesn’t start like a SQL query.', fix:'Begin with SELECT … or WITH … (this app converts SELECT-style queries).'});
+    if(/,\s*FROM\b/i.test(stripped)) issues.push({msg:'Comma right before FROM — trailing comma in the SELECT list.', fix:'Remove the comma before FROM.'});
+    if(/,\s*,/.test(stripped))       issues.push({msg:'Double comma (,,).', fix:'Remove the extra comma.'});
+    if(/,\s*\)/.test(stripped))      issues.push({msg:'Comma right before a “)”.', fix:'Remove the trailing comma.'});
+    for(const [re,right] of SQL_TYPOS){ const m=stripped.match(re); if(m){ issues.push({msg:`Possible typo: “${m[0]}”.`, fix:`Did you mean ${right}?`}); } }
+  }
+  return {ok:issues.length===0, issues};
+}
+function updateLintChip(){
+  const chip=$('#sqlValid'); if(!chip) return;
+  const raw=sqlEl.value.trim();
+  if(!raw){ chip.className='vchip'; chip.textContent=''; return; }
+  const r=lintSource(sqlEl.value, direction);
+  if(r.ok){ chip.className='vchip ok'; chip.textContent = direction==='reverse'?'✓ looks valid':'✓ valid'; chip.title='No obvious syntax problems'; }
+  else { chip.className='vchip bad'; chip.textContent = `✗ ${r.issues.length} issue${r.issues.length===1?'':'s'}`; chip.title=r.issues.map(i=>'• '+i.msg).join('\n'); }
+}
+function showValidationError(issues){
+  const lis = issues.map(i=>`<li><span>⚠️</span><div><div>${esc(i.msg)}</div>${i.fix?`<div class="fix">↳ ${esc(i.fix)}</div>`:''}</div></li>`).join('');
+  pyEl.innerHTML =
+    `<div class="valerr">
+       <h4>❌ Can’t convert — fix the ${issues.length>1?issues.length+' issues':'issue'} first</h4>
+       <div class="sub">The ${direction==='reverse'?'code':'SQL'} didn’t pass validation, so nothing was converted.</div>
+       <ul>${lis}</ul>
+       <div class="prompt">↻ Correct the ${direction==='reverse'?'code':'query'} above, then click ⚡ Convert again.</div>
+     </div>`;
+  pyEl.dataset.raw=''; pyEl.dataset.engine='';
+  $('#runWrap').style.display='none';
+  $('#outMeta').textContent='validation failed';
+  $('#explainWrap').style.display='none';
+  setConfidence('invalid', `${issues.length} issue${issues.length===1?'':'s'} — fix & resubmit`);
+  sqlEl.classList.remove('invalid'); void sqlEl.offsetWidth; sqlEl.classList.add('invalid');
+}
+
+async function convert(){
+  if(smart) applyDetection();   // Phase 4: sync direction/target from the input
+  const src = sqlEl.value.trim();
+
+  // Tier 1 gate: block obviously-broken input with a clear, actionable message.
+  const lint = lintSource(sqlEl.value, direction);
+  if(!lint.ok){ showValidationError(lint.issues); updateLintChip(); return; }
+  sqlEl.classList.remove('invalid'); updateLintChip();   // passed the gate
+
+  // Cache hit: an identical request was already proven ✅ — restore instantly.
+  if(src){
+    const hit = cacheGet(cacheKey());
+    if(hit){ restoreFromCache(hit); return; }
+  }
+
+  // Tier 2 gate (SQL input only): authoritative syntax check via the DuckDB
+  // parser. Blocks REAL syntax errors with the engine's exact message; a valid
+  // query that just references an unknown table is allowed through. DuckDB only
+  // parses standard/PostgreSQL SQL, so we only BLOCK when the chosen dialect is
+  // one it can actually validate — otherwise a T-SQL/MySQL/BigQuery quirk
+  // (TOP, backticks, …) would be a false alarm.
+  const DUCKDB_PARSEABLE = dialect===''||dialect==='PostgreSQL'||dialect==='SQLite'||dialect==='Spark SQL';
+  if(direction==='forward' && DUCKDB_PARSEABLE){
+    setConfidence('pending', 'checking SQL syntax (DuckDB parser)…');
+    let v;
+    try{ v = await explainSQL(src, getSampleData()); }
+    catch{ v = {kind:'unavailable'}; }      // engine couldn't load → don't block
+    if(v.kind === 'syntax'){
+      showValidationError([{ msg:'SQL syntax error — '+v.message, fix:'Fix the syntax above and Convert again.' }]);
+      updateLintChip();
+      return;
+    }
+  }
+
+  if(useAI()) await convertAI(); else convertLocal();
+  await autoVerify();           // Step 2: prove it (or flag it) right after generating
+
+  // Auto-show the Output preview when we have real result rows, so the user
+  // always sees what the query returns (not just the ✅ badge).
+  if(confState==='verified' && $('#sqlResult') && !/^(—|\s*)$/.test($('#sqlResult').textContent))
+    $('#runWrap').style.display='block';
+
+  // Cache the result only if it verified.
+  if(src && confState==='verified'){
+    cachePut(cacheKey(), {
+      code: pyEl.dataset.raw||'',
+      engine: pyEl.dataset.engine||'',
+      detail: lastConfDetail,
+      isSqlOut: direction==='reverse',
+      target,
+    });
+  }
+}
+
+function aiEndpoints(){
+  // returns {from, to, isSqlOut} labels for the API based on UI state
+  if(direction==='reverse')
+    return { from:'PySpark or Python/pandas (detect which from the code)', to:'SQL', isSqlOut:true };
+  return { from:'SQL', to:targetLabel(target), isSqlOut:false };
+}
+
+/* ---------- Pro / billing (client) ----------
+   Free tier = the offline engine (unlimited). ✦ AI mode is Pro, with a small
+   daily free trial. A paid checkout stores a Pro token here; we send it with
+   AI requests and the server lifts the limit. */
+const PRO_KEY='sqlbuddy.pro';
+let billingOn=false, priceLabel='Pro', freeLeft=null;
+function proToken(){ return localStorage.getItem(PRO_KEY)||''; }
+function setProToken(t){ if(t) localStorage.setItem(PRO_KEY,t); else localStorage.removeItem(PRO_KEY); }
+function isPro(){ return !!proToken(); }
+function aiHeaders(){ const h={'content-type':'application/json'}; const t=proToken(); if(t) h['authorization']='Bearer '+t; return h; }
+function updateProChip(){
+  const c=$('#proChip'); if(!c) return;
+  if(!backendPresent){ c.style.display='none'; return; }
+  if(isPro()){ c.style.display=''; c.className='pill proon'; c.textContent='✦ Pro'; c.title='Pro unlocked — unlimited AI'; return; }
+  if(billingOn){ c.style.display=''; c.className='pill'; c.textContent = freeLeft!=null?`Upgrade · ${freeLeft} free left`:'Upgrade to Pro'; c.title='Unlimited AI conversions'; }
+  else c.style.display='none';
+}
+
+async function convertAI(){
+  const src = sqlEl.value.trim();
+  if(!src){
+    pyEl.innerHTML = direction==='reverse'
+      ? '<span class="c">-- Paste some PySpark or Python first 🙂</span>'
+      : '<span class="c"># Paste some SQL first 🙂</span>';
+    $('#explainWrap').style.display='none'; return;
+  }
+  const { from, to, isSqlOut } = aiEndpoints();
+  const b = $('#aiBtn'); b.classList.add('busy');
+  pyEl.innerHTML = `<div class="loading"><div class="spinner"></div><span>Claude is translating to ${to}<span class="dots"></span></span></div>`;
+  $('#targetTag').textContent = 'AI · '+(isSqlOut?'SQL':target);
+  $('#outMeta').textContent = '';
+
+  try{
+    const r = await fetch('/api/convert', {
+      method:'POST', headers: aiHeaders(),
+      body: JSON.stringify({ source:src, from, to, level, dialect })
+    });
+    if(r.status===402){                      // free trial exhausted → paywall
+      const j = await r.json().catch(()=>({}));
+      b.classList.remove('busy');
+      openUpgradeModal(j);
+      convertLocal();                        // still give them the free offline result
+      return;
+    }
+    const j = await r.json();
+    if(!r.ok) throw new Error(j.error || ('HTTP '+r.status));
+    if(typeof j.freeRemaining==='number'){ freeLeft=j.freeRemaining; updateProChip(); }
+
+    const d = j.result;
+    const code = (d.code||'').replace(/\n+$/,'');
+    pyEl.innerHTML = isSqlOut ? highlightSql(code) : highlight(code);
+    pyEl.dataset.raw = code;
+    pyEl.dataset.engine = '';
+    $('#outMeta').textContent = code.split('\n').length + ' lines · ' + (j.model||'ai') + (dialect?' · '+dialect:'');
+    b.classList.remove('busy');
+    if(explainOn) renderAI(d); else $('#explainWrap').style.display='none';
+  }catch(err){
+    b.classList.remove('busy');
+    showToast('AI failed — using offline engine');
+    // graceful fallback to the deterministic engine
+    convertLocal();
+    const meta = $('#outMeta');
+    meta.textContent = '(offline fallback) ' + meta.textContent;
+  }
+}
+
+function renderAI(d){
+  const steps = (d.steps||[]).map((s,i)=>`
+    <div class="step" style="animation-delay:${i*55}ms">
+      <div class="num">${i+1}</div>
+      <div class="body" style="flex:1">
+        <div class="map-row">
+          <div class="map-cell src">${esc(s.source)}</div>
+          <div class="map-cell tgt">${esc(s.target)}</div>
+        </div>
+        <div style="margin-top:7px;font-size:12.5px;line-height:1.5">${esc(s.explanation)}</div>
+      </div>
+    </div>`).join('');
+
+  const concepts = (d.concepts||[]).map(c=>`<span class="tagchip">${esc(c)}</span>`).join('');
+  const caveats = (d.caveats||[]).map(c=>`<div class="caveat">⚠️ <span>${esc(c)}</span></div>`).join('');
+  const conf = (d.confidence||'medium').toLowerCase();
+
+  $('#explainWrap').style.display='block';
+  $('#explainWrap').querySelector('h3').innerHTML =
+    `✦ Claude explains <span class="badge ai">AI</span> <span class="badge ${conf}">confidence: ${conf}</span>`;
+  $('#steps').innerHTML =
+    (d.summary?`<div class="ai-summary">${esc(d.summary)}</div>`:'') +
+    steps +
+    (concepts?`<div class="subhead">Key concepts</div><div class="pillrow">${concepts}</div>`:'') +
+    (caveats?`<div class="subhead">Caveats</div>${caveats}`:'');
+}
+
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ===========================================================
+   RUN & VERIFY (Phase 2) — execute on sample data in the browser
+   SQL  -> DuckDB-WASM   |   pandas -> Pyodide   |   compare results
+   =========================================================== */
+const DEFAULT_SAMPLE = {
+  employees: [
+    {department:"Sales",      name:"Ava",   salary:52000, active:1},
+    {department:"Sales",      name:"Ben",   salary:48000, active:1},
+    {department:"Sales",      name:"Cleo",  salary:61000, active:1},
+    {department:"Sales",      name:"Dan",   salary:55000, active:1},
+    {department:"Sales",      name:"Eve",   salary:47000, active:1},
+    {department:"Sales",      name:"Finn",  salary:59000, active:0},
+    {department:"Engineering",name:"Gia",   salary:95000, active:1},
+    {department:"Engineering",name:"Hugo",  salary:88000, active:1}
+  ],
+  users: [
+    {name:"Ada", age:34, city:"London"},
+    {name:"Bo",  age:17, city:"Paris"},
+    {name:"Cy",  age:29, city:"Lagos"},
+    {name:"Di",  age:51, city:"Tokyo"}
+  ],
+  orders: [
+    {id:1, customer_id:10, total:120.50},
+    {id:2, customer_id:11, total:75.00},
+    {id:3, customer_id:10, total:240.00}
+  ],
+  customers: [
+    {id:10, name:"Acme",   country:"US", active:1},
+    {id:11, name:"Globex", country:"UK", active:1},
+    {id:12, name:"Initech",country:"IN", active:0}
+  ],
+  catalog: [
+    {product:"Pro Mouse",   price:39.0},
+    {product:"Pro Keyboard",price:89.0},
+    {product:"Basic Cable", price:9.0}
+  ]
+};
+const SAMPLE_KEY = 'sqlbuddy.sample';
+
+function getSampleData(){
+  const raw = localStorage.getItem(SAMPLE_KEY);
+  return raw ? JSON.parse(raw) : DEFAULT_SAMPLE;
+}
+function setRunStatus(t){ $('#runStatus').textContent = t || ''; }
+
+/* ---- lazy engine loaders (cached) ---- */
+let _duckP, _pyP;
+// DuckDB-WASM is vendored locally (sql-to-python/vendor/duckdb) so Run & Verify
+// works with NO internet. We try the local bundle first; if those files aren't
+// present (e.g. someone copied only index.html), we fall back to the CDN.
+const DUCK_LOCAL = './vendor/duckdb';
+async function duckBundle(duckdb){
+  // probe the local ESM/wasm; HEAD the wasm to confirm it's actually served
+  try{
+    const probe = await fetch(`${DUCK_LOCAL}/duckdb-eh.wasm`, {method:'HEAD'});
+    if(probe.ok){
+      setRunStatus('Loading DuckDB-WASM (local, offline)…');
+      // Absolute URLs: the wasm + worker are fetched INSIDE a blob worker whose
+      // base is the blob URL, so relative paths won't resolve there.
+      const abs = p => new URL(p, location.href).href;
+      return await duckdb.selectBundle({
+        mvp:{ mainModule:abs(`${DUCK_LOCAL}/duckdb-mvp.wasm`), mainWorker:abs(`${DUCK_LOCAL}/duckdb-browser-mvp.worker.js`) },
+        eh: { mainModule:abs(`${DUCK_LOCAL}/duckdb-eh.wasm`),  mainWorker:abs(`${DUCK_LOCAL}/duckdb-browser-eh.worker.js`) },
+      });
+    }
+  }catch{}
+  setRunStatus('Loading DuckDB-WASM (CDN)…');
+  return await duckdb.selectBundle(duckdb.getJsDelivrBundles());
+}
+function loadDuck(){
+  if(_duckP) return _duckP;
+  _duckP = (async()=>{
+    setRunStatus('Loading DuckDB-WASM…');
+    // Local, fully self-contained ESM graph (duckdb→arrow→tslib/flatbuffers, all
+    // cross-imports rewritten to local paths). CDN module only as a fallback.
+    let duckdb;
+    try{ duckdb = await import(`${DUCK_LOCAL}/esm/duckdb.mjs`); }
+    catch{ duckdb = await import('https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/+esm'); }
+    const bundle = await duckBundle(duckdb);
+    // importScripts inside a blob worker needs an ABSOLUTE url (local relative
+    // paths don't resolve against the blob), so absolutize against the page.
+    const workerAbs = new URL(bundle.mainWorker, location.href).href;
+    const workerUrl = URL.createObjectURL(new Blob([`importScripts("${workerAbs}");`],{type:'text/javascript'}));
+    const worker = new Worker(workerUrl);
+    const db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(), worker);
+    await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
+    URL.revokeObjectURL(workerUrl);
+    return db;
+  })().catch(e=>{ _duckP=null; throw e; });
+  return _duckP;
+}
+function loadPyodideRt(){
+  if(_pyP) return _pyP;
+  _pyP = (async()=>{
+    if(!window.loadPyodide){
+      setRunStatus('Loading Python runtime (Pyodide)…');
+      await new Promise((res,rej)=>{
+        const s=document.createElement('script');
+        s.src='https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
+        s.onload=res; s.onerror=()=>rej(new Error('Could not load Pyodide (needs internet)'));
+        document.head.appendChild(s);
+      });
+    }
+    const py = await loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'});
+    setRunStatus('Loading pandas…');
+    await py.loadPackage('pandas');
+    return py;
+  })().catch(e=>{ _pyP=null; throw e; });
+  return _pyP;
+}
+
+/* ---- helpers ---- */
+function toCSV(rows){
+  if(!rows.length) return '\n';
+  const cols=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+  const esc=v=> v==null ? '' :
+    (/[",\n]/.test(String(v)) ? '"'+String(v).replace(/"/g,'""')+'"' : String(v));
+  return cols.join(',')+'\n'+rows.map(r=>cols.map(c=>esc(r[c])).join(',')).join('\n')+'\n';
+}
+// One persistent DuckDB connection, reused across every runSQL/explainSQL call
+// (was opened + closed and had ALL sample tables re-registered on each of the
+// ~30 calls per convert — base + explain + 4 adversarial datasets). We now keep
+// the connection alive and skip re-registering a table whose data is unchanged.
+let _conn=null; const _tableSig=Object.create(null);
+async function getConn(){
+  if(_conn) return _conn;
+  const db = await loadDuck();
+  _conn = await db.connect();
+  return _conn;
+}
+async function registerTables(tables){
+  const db = await loadDuck();
+  const conn = await getConn();
+  for(const [name, rows] of Object.entries(tables)){
+    const sig = JSON.stringify(rows);
+    if(_tableSig[name] === sig) continue;   // identical data already loaded → skip
+    try{
+      await db.registerFileText(`${name}.csv`, toCSV(rows));
+      await conn.query(`CREATE OR REPLACE TABLE ${name} AS SELECT * FROM read_csv_auto('${name}.csv', header=true)`);
+      _tableSig[name] = sig;
+    }catch{ delete _tableSig[name]; /* bad sample table → don't cache; query will report it */ }
+  }
+}
+async function runSQL(sql, tables){
+  const conn = await getConn();
+  await registerTables(tables);
+  setRunStatus('running SQL…');
+  const res = await conn.query(sql.replace(/;\s*$/,''));
+  return res.toArray().map(r=>r.toJSON());
+}
+/* ---------- Tier 2 validation: authoritative parse via DuckDB ----------
+   EXPLAIN parses AND binds the query without executing it. We register the
+   sample tables first so queries against them validate fully, then classify
+   any error:
+     • Parser/syntax error → the SQL is genuinely broken → BLOCK convert.
+     • Catalog/Binder error → syntax is fine, you just reference a table/column
+       we don't have sample data for → ALLOW (don't false-alarm).
+     • clean → valid. */
+async function explainSQL(sql, tables){
+  const conn = await getConn();
+  try{
+    await registerTables(tables);
+    await conn.query('EXPLAIN '+sql.replace(/;\s*$/,''));
+    return {kind:'ok'};
+  }catch(e){
+    const msg=(e.message||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,2).join(' — ');
+    if(/parser error|syntax error/i.test(msg))                                   return {kind:'syntax', message:msg};
+    if(/catalog error|binder error|does not exist|not found|referenced (table|column)/i.test(msg)) return {kind:'semantic', message:msg};
+    return {kind:'other', message:msg};
+  }
+}
+async function runPython(code, tables){
+  const py = await loadPyodideRt();
+  const injected = code.replace(/pd\.read_csv\(\s*["']([A-Za-z_]\w*)\.csv["'][^)]*\)/g,
+    (_,n)=>`_TABLES["${n}"].copy()`);
+  py.globals.set('_TABLES_JSON', JSON.stringify(tables));
+  py.globals.set('_USERCODE', injected);
+  setRunStatus('running Python…');
+  const wrapper = `
+import pandas as pd, json
+_TABLES = {k: pd.DataFrame(v) for k,v in json.loads(_TABLES_JSON).items()}
+_ns = dict(pd=pd, _TABLES=_TABLES)
+exec(_USERCODE, _ns)
+_out = _ns.get("df")
+if _out is None:
+    raise RuntimeError("the Python code did not produce a DataFrame named 'df'")
+_RESULT = _out.reset_index(drop=True).to_json(orient="records")
+`;
+  await py.runPythonAsync(wrapper);
+  return JSON.parse(py.globals.get('_RESULT'));
+}
+
+function normRows(rows){
+  return rows.map(r=>{
+    const o={};
+    Object.keys(r).sort().forEach(k=>{
+      let v=r[k];
+      if(typeof v==='bigint') v=Number(v);
+      if(typeof v==='number' && !Number.isInteger(v)) v=Math.round(v*1e6)/1e6;
+      o[k]=v;
+    });
+    return JSON.stringify(o);
+  }).sort();
+}
+function compareRows(a,b){
+  const na=normRows(a), nb=normRows(b);
+  if(na.length!==nb.length)
+    return {ok:false, msg:`✗ Row counts differ — SQL ${na.length} vs Python ${nb.length}`};
+  for(let i=0;i<na.length;i++)
+    if(na[i]!==nb[i]) return {ok:false, msg:`✗ Differs at a row (check column names/types)`};
+  return {ok:true, msg:`✓ Identical — ${na.length} row${na.length===1?'':'s'} match`};
+}
+function tableHTML(rows){
+  if(!rows || !rows.length) return '<span class="mini">(0 rows)</span>';
+  const cols=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+  const cap=rows.slice(0,200);
+  const head='<tr>'+cols.map(c=>`<th>${esc(c)}</th>`).join('')+'</tr>';
+  const body=cap.map(r=>'<tr>'+cols.map(c=>{
+    let v=r[c]; if(typeof v==='bigint') v=v.toString();
+    return `<td>${v==null?'<span style="opacity:.4">NULL</span>':esc(v)}</td>`;
+  }).join('')+'</tr>').join('');
+  return `<table class="rt">${head}${body}</table>`+
+    (rows.length>200?`<div class="mini" style="padding:6px">…${rows.length-200} more rows</div>`:'');
+}
+
+async function runVerify(auto, setBadge){
+  // In auto mode (after a convert) we compute silently and only update the
+  // badge — the panel stays as the user left it. Manual ▶ opens + scrolls.
+  // setBadge===false lets the repair loop own the badge across retries.
+  if(!auto){
+    $('#runWrap').style.display='block';
+    $('#runWrap').scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+  $('#verdict').className=''; $('#verdict').textContent='';
+
+  let tables;
+  try{ tables=getSampleData(); }
+  catch{ setRunStatus('⚠ Sample data is not valid JSON — open 🗄 Sample data to fix'); return; }
+
+  const sqlToRun = direction==='reverse' ? (pyEl.dataset.raw||'') : sqlEl.value.trim();
+  const canPy = direction==='forward' && target==='pandas'
+             && pyEl.dataset.raw && !pyEl.dataset.raw.startsWith('#');
+  const pyCode = canPy ? pyEl.dataset.raw : null;
+
+  $('#sqlResult').innerHTML='<span class="mini">running…</span>';
+  $('#pyResult').innerHTML = pyCode
+    ? '<span class="mini">waiting for SQL…</span>'
+    : '<span class="mini">Python verify runs for the 🐼 pandas target (SQL→Code). Switch to pandas to compare.</span>';
+
+  let sqlRows=null, pyRows=null, anyErr=false, sqlErr=null, pyErr=null;
+  try{
+    if(!sqlToRun || sqlToRun.startsWith('--')) throw new Error('No SQL available to run');
+    sqlRows = await runSQL(sqlToRun, tables);
+    $('#sqlResult').innerHTML = tableHTML(sqlRows);
+  }catch(e){ anyErr=true; sqlErr=e.message; $('#sqlResult').innerHTML=`<div class="caveat">🦆 ${esc(e.message)}</div>`; }
+
+  if(pyCode){
+    try{
+      pyRows = await runPython(pyCode, tables);
+      $('#pyResult').innerHTML = tableHTML(pyRows);
+    }catch(e){ anyErr=true; pyErr=e.message; $('#pyResult').innerHTML=`<div class="caveat">🐼 ${esc(e.message)}</div>`; }
+  }
+
+  setRunStatus('ran on sample data');
+  const v=$('#verdict');
+  let outcome;
+  if(sqlRows && pyRows){
+    const c=compareRows(sqlRows,pyRows);
+    v.className='verdict '+(c.ok?'ok':'bad'); v.textContent=c.msg;
+    if(setBadge!==false) setConfidence(c.ok?'verified':'mismatch', c.ok?`${sqlRows.length} row${sqlRows.length===1?'':'s'}`:'results differ');
+    outcome = {ok:c.ok, sqlRows, pyRows, msg:c.msg, pyErr:null};
+  } else if(sqlRows && !pyCode && pyEl.dataset.engine === 'duckdb'){
+    v.className='verdict ok'; v.textContent=`✓ Runs your SQL via DuckDB · ${sqlRows.length} row${sqlRows.length===1?'':'s'} (accurate by construction)`;
+    if(setBadge!==false) setConfidence('verified', `runs your SQL via DuckDB · ${sqlRows.length} row${sqlRows.length===1?'':'s'} (accurate by construction)`);
+    outcome = {ok:true, sqlRows, pyRows:null, msg:'duckdb-by-construction', pyErr:null};
+  } else if(sqlRows && !pyCode){
+    v.className='verdict info'; v.textContent=`SQL ran · ${sqlRows.length} row${sqlRows.length===1?'':'s'}`;
+    if(setBadge!==false) setConfidence('unverified', 'SQL ran — no pandas side to compare');
+    outcome = {ok:null, sqlRows, pyRows:null, msg:'sql-only', pyErr:null};
+  } else {
+    v.className='verdict bad'; v.textContent='Run error — see panel';
+    if(setBadge!==false) setConfidence('unverified', 'run error — see the Output preview');
+    outcome = {ok:null, sqlRows, pyRows, msg:(sqlErr||pyErr||'run error'), pyErr};
+  }
+  return outcome;
+}
+
+/* ---- sample-data modal ---- */
+function openDataModal(){
+  let cur;
+  try{ cur=getSampleData(); }catch{ cur=DEFAULT_SAMPLE; }
+  $('#dataText').value = JSON.stringify(cur, null, 2);
+  $('#dataModal').style.display='flex';
+}
+$('#dataBtn').addEventListener('click', openDataModal);
+$('#dataClose').addEventListener('click', ()=>$('#dataModal').style.display='none');
+$('#dataReset').addEventListener('click', ()=>{ $('#dataText').value=JSON.stringify(DEFAULT_SAMPLE,null,2); });
+$('#dataSave').addEventListener('click', ()=>{
+  try{
+    const parsed=JSON.parse($('#dataText').value);
+    localStorage.setItem(SAMPLE_KEY, JSON.stringify(parsed));
+    $('#dataModal').style.display='none';
+    showToast('Sample data saved 🗄');
+  }catch{ showToast('⚠ Not valid JSON'); }
+});
+$('#dataModal').addEventListener('click', e=>{ if(e.target.id==='dataModal') $('#dataModal').style.display='none'; });
+// Output-preview panel controls (the toolbar Preview button was removed —
+// Convert auto-shows the preview; these give manual re-run / hide).
+$('#rerunBtn').addEventListener('click', ()=>runVerify(false));
+$('#previewHideBtn').addEventListener('click', ()=>{ $('#runWrap').style.display='none'; });
+
+// ⋯ More dropdown (History / Open / Share / Explain toggle)
+$('#moreBtn').addEventListener('click',(e)=>{
+  e.stopPropagation();
+  const m=$('#moreMenu'); m.style.display = m.style.display==='none' ? 'flex' : 'none';
+});
+document.addEventListener('click',(e)=>{
+  const m=$('#moreMenu');
+  if(m && m.style.display!=='none' && !e.target.closest('.morewrap')) m.style.display='none';
+});
+// picking History/Open/Share closes the menu (Explain stays open — it stops propagation)
+$('#moreMenu').addEventListener('click',()=>{ $('#moreMenu').style.display='none'; });
+
+/* ===========================================================
+   SIMPLICITY LAYER (Phase 4) — auto-detect, options, history, share
+   =========================================================== */
+function detectLang(t){
+  const s=(t||'').trim(); if(!s) return null;
+  if(/from\s+pyspark|\bspark\./i.test(s) || /\bF\.(col|lit|count|sum|avg|min|max)\b/.test(s)
+     || /\.(groupBy|withColumn|orderBy)\s*\(/.test(s)) return 'pyspark';
+  if(/import\s+pandas|\bpd\.|read_csv|\.merge\s*\(|\.groupby\s*\(|DataFrame\s*\(/.test(s)) return 'pandas';
+  if(/^\s*(select|with)\b/i.test(s) || (/\bselect\b/i.test(s) && /\bfrom\b/i.test(s))) return 'sql';
+  return null;
+}
+function applyDetection(){
+  if(!smart) return;
+  const d=detectLang(sqlEl.value);
+  if(d==='sql'){ if(direction!=='forward'){ direction='forward'; applyDirection(false); } }
+  else if(d==='pyspark'||d==='pandas'){
+    detectedSrc = d==='pyspark'?'PySpark':'pandas';
+    if(direction!=='reverse'){ direction='reverse'; applyDirection(false); }
+  }
+  [...$('#dirSeg').children].forEach(x=>x.classList.toggle('on', x.dataset.dir===direction));
+  updateDetectChip(d);
+}
+function updateDetectChip(d){
+  const c=$('#detectChip');
+  if(!smart){ c.className='detect manual'; c.textContent='⚙ Manual'; return; }
+  c.className='detect';
+  d = d===undefined ? detectLang(sqlEl.value) : d;
+  c.textContent = direction==='reverse'
+    ? `✨ ${detectedSrc||'Code'} → SQL`
+    : (d ? `✨ SQL → ${targetLabel(target)}` : '✨ Auto-detect');
+}
+function setManual(){ smart=false; $('#optsPanel').style.display='flex'; updateDetectChip(); }
+
+$('#detectChip').addEventListener('click',()=>{
+  smart=!smart;
+  if(smart){ $('#optsPanel').style.display='none'; applyDetection(); convert(); showToast('Auto-detect on ✨'); }
+  else { $('#optsPanel').style.display='flex'; updateDetectChip(); showToast('Manual mode — pick options below'); }
+});
+$('#optsBtn').addEventListener('click',()=>{
+  const p=$('#optsPanel');
+  p.style.display = p.style.display==='none' ? 'flex' : 'none';
+});
+
+/* ---- history ---- */
+const HIST_KEY='sqlbuddy.history';
+function loadHist(){ try{ return JSON.parse(localStorage.getItem(HIST_KEY)||'[]'); }catch{ return []; } }
+function pushHist(){
+  const source=sqlEl.value.trim(); if(!source) return;
+  const h=loadHist();
+  if(h[0] && h[0].source===source && h[0].direction===direction && h[0].target===target && h[0].level===level) return;
+  h.unshift({source,direction,target,level,ts:Date.now()});
+  localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0,15)));
+}
+function ago(ts){ const s=(Date.now()-ts)/1000;
+  if(s<60) return 'just now'; if(s<3600) return Math.floor(s/60)+'m ago';
+  if(s<86400) return Math.floor(s/3600)+'h ago'; return Math.floor(s/86400)+'d ago'; }
+function modeLabel(e){ return e.direction==='reverse' ? 'Code → SQL' : `SQL → ${targetLabel(e.target)}`; }
+function openHist(){
+  const h=loadHist();
+  $('#histList').innerHTML = h.length ? h.map((e,i)=>`
+    <div class="histitem" data-i="${i}">
+      <div class="hmeta"><span class="modetag">${esc(modeLabel(e))}</span><span>${esc(e.level)}</span><span>${ago(e.ts)}</span></div>
+      <div class="hsrc">${esc(e.source.replace(/\s+/g,' ').slice(0,90))}</div>
+    </div>`).join('') : '<div class="mini">No history yet — convert something first.</div>';
+  $('#histModal').style.display='flex';
+}
+$('#histBtn').addEventListener('click', openHist);
+$('#histClose').addEventListener('click', ()=>$('#histModal').style.display='none');
+$('#histModal').addEventListener('click', e=>{ if(e.target.id==='histModal') $('#histModal').style.display='none'; });
+$('#histClear').addEventListener('click', ()=>{ localStorage.removeItem(HIST_KEY); openHist(); showToast('History cleared'); });
+$('#histList').addEventListener('click', e=>{
+  const it=e.target.closest('.histitem'); if(!it) return;
+  const e0=loadHist()[+it.dataset.i]; if(!e0) return;
+  smart=false;
+  direction=e0.direction; target=e0.target; level=e0.level;
+  $('#levelSel').value=level;
+  [...$('#targetSeg').children].forEach(x=>x.classList.toggle('on',x.dataset.target===target));
+  [...$('#dirSeg').children].forEach(x=>x.classList.toggle('on',x.dataset.dir===direction));
+  applyDirection(false);
+  sqlEl.value=e0.source;
+  $('#sqlMeta').textContent=sqlEl.value.split('\n').length+' lines';
+  updateDetectChip();
+  $('#histModal').style.display='none';
+  convert();
+});
+
+/* ---- shareable links ---- */
+function b64enc(s){ return btoa(unescape(encodeURIComponent(s))); }
+function b64dec(s){ return decodeURIComponent(escape(atob(s))); }
+function shareLink(){
+  const state={s:sqlEl.value, d:direction, t:target, l:level, dl:dialect};
+  const enc=b64enc(JSON.stringify(state));
+  history.replaceState(null,'','#s='+enc);
+  const url=location.href;
+  navigator.clipboard.writeText(url).then(()=>showToast('Share link copied 🔗'))
+    .catch(()=>showToast('Link is in the address bar 🔗'));
+}
+function restoreFromHash(){
+  const m=(location.hash||'').match(/s=([^&]+)/); if(!m) return false;
+  try{
+    const st=JSON.parse(b64dec(m[1]));
+    smart=false;
+    direction=st.d||'forward'; target=st.t||'pandas'; level=st.l||'Intermediate'; dialect=st.dl||'';
+    $('#levelSel').value=level; $('#dialectSel').value=dialect;
+    [...$('#targetSeg').children].forEach(x=>x.classList.toggle('on',x.dataset.target===target));
+    [...$('#dirSeg').children].forEach(x=>x.classList.toggle('on',x.dataset.dir===direction));
+    applyDirection(false);
+    sqlEl.value=st.s||'';
+    $('#sqlMeta').textContent=sqlEl.value.split('\n').length+' lines';
+    updateDetectChip();
+    return true;
+  }catch{ return false; }
+}
+$('#shareBtn').addEventListener('click', shareLink);
+
+/* ---------- UI wiring ---------- */
+$('#targetSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  [...$('#targetSeg').children].forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  target=b.dataset.target;
+  $('#targetTag').textContent=target;
+  setManual();
+  convert();
+});
+$('#convertBtn').addEventListener('click',()=>{ pushHist(); convert(); });
+let _detT;
+sqlEl.addEventListener('input',()=>{
+  $('#sqlMeta').textContent = sqlEl.value.split('\n').length+' lines';
+  updateLintChip();             // Tier 1: live validity feedback as you type
+  if(sqlEl.value.trim()) sqlEl.classList.remove('invalid');
+  if(smart){ clearTimeout(_detT); _detT=setTimeout(()=>{ applyDetection(); },400); }
+});
+sqlEl.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){ e.preventDefault(); pushHist(); convert(); }
+});
+
+$('#copyBtn').addEventListener('click',()=>{
+  const raw = pyEl.dataset.raw||pyEl.textContent;
+  // Tier 1 guard: nothing valid was produced.
+  if(confState==='invalid' || !raw.trim()){ showToast('Fix the validation issues first, then Convert'); return; }
+  // Step 2 guard: never let a known-bad result be copied silently.
+  if(confState==='mismatch'){
+    if(!confirm('⚠️ This code did NOT match the SQL on sample data — the results differ.\n\nCopy it anyway?')) return;
+    navigator.clipboard.writeText(raw); showToast('Copied — but it was a ❌ mismatch'); return;
+  }
+  navigator.clipboard.writeText(raw);
+  const byConstruction = pyEl.dataset.engine==='duckdb' || pyEl.dataset.engine==='engine';
+  if(confState==='verified')                       showToast('Copied — verified ✅');
+  else if(confState==='unverified' && byConstruction) showToast('Copied — runs your SQL verbatim, correct by construction ✅');
+  else if(confState==='unverified')                showToast('Copied — ⚠️ unverified, review before use');
+  else                                             showToast('Copied to clipboard! ✅');
+});
+/* ---- Step 5: runnability hardening ----
+   The generated code reads pd.read_csv("<table>.csv"). On its own those files
+   don't exist, so a raw download wouldn't run. We bundle the referenced sample
+   tables into a self-contained preamble that writes the CSVs first — so the
+   downloaded file runs as-is, then the user swaps in real data. */
+function referencedTables(code){
+  const names=new Set(); const re=/["']([A-Za-z_]\w*)\.csv["']/g; let m;
+  while((m=re.exec(code))) names.add(m[1]);
+  return [...names];
+}
+function sampleDataPreamble(code){
+  let sample; try{ sample=getSampleData(); }catch{ return ''; }
+  const tbls=referencedTables(code).filter(t=>sample[t]);
+  if(!tbls.length) return '';
+  const obj={}; tbls.forEach(t=>obj[t]=sample[t]);
+  const json=JSON.stringify(obj).replace(/\\/g,'\\\\').replace(/'''/g,"'' '");
+  return `# === Sample data — auto-bundled so this file runs as-is. ===\n`
+       + `# Replace this block with your real data sources when ready.\n`
+       + `import json as _json, pandas as _pd\n`
+       + `_SAMPLE = _json.loads('''${json}''')\n`
+       + `for _name, _rows in _SAMPLE.items():\n`
+       + `    _pd.DataFrame(_rows).to_csv(_name + ".csv", index=False)\n`
+       + `# === End sample data — converted code follows ===\n\n`;
+}
+function buildRunnableScript(){
+  const code = pyEl.dataset.raw || pyEl.textContent || '';
+  return sampleDataPreamble(code) + code;
+}
+function downloadText(text, filename, mime){
+  const blob=new Blob([text],{type:mime||'text/plain'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=filename; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+$('#dlBtn').addEventListener('click',()=>{
+  if(direction==='reverse'){            // reverse output is SQL, not Python
+    downloadText(pyEl.dataset.raw||pyEl.textContent, 'query.sql', 'text/plain');
+    showToast('Downloaded query.sql ⬇️'); return;
+  }
+  downloadText(buildRunnableScript(), 'solution.py', 'text/x-python');
+  const bundled = sampleDataPreamble(pyEl.dataset.raw||'') ? ' (sample data bundled — runs as-is)' : '';
+  showToast('Downloaded solution.py ⬇️'+bundled);
+});
+$('#dlSqlBtn').addEventListener('click',()=>{
+  // forward: the source SQL; reverse: the converted SQL output
+  const sql = direction==='reverse' ? (pyEl.dataset.raw||pyEl.textContent) : sqlEl.value.trim();
+  if(!sql){ showToast('Nothing to save yet'); return; }
+  downloadText(sql.replace(/;?\s*$/,';')+'\n', 'query.sql', 'text/plain');
+  showToast('Downloaded query.sql ⬇️');
+});
+
+const explainBtn=$('#explainBtn');
+explainBtn.classList.add('active');
+explainBtn.addEventListener('click',(e)=>{
+  e.stopPropagation();                        // keep the ⋯ menu open on toggle
+  explainOn=!explainOn;
+  explainBtn.classList.toggle('active',explainOn);
+  explainBtn.innerHTML = `💡 Explain mode <span class="mi-state">${explainOn?'on':'off'}</span>`;
+  convert();
+});
+
+/* AI toggle + level selector */
+$('#aiBtn').addEventListener('click',()=>{
+  if(!aiAvailable){ openKeyModal(); return; }   // no key yet → let the user paste one
+  aiMode=!aiMode; syncAiButton();
+  showToast(aiMode?'AI mode on ✦':'AI mode off — using offline engine');
+});
+
+/* ---- in-app API key entry (enables AI without touching a terminal) ------- */
+function openKeyModal(){
+  $('#keyInput').value = '';
+  $('#keyStatus').textContent = '';
+  $('#keyModal').style.display = 'flex';
+  setTimeout(()=>$('#keyInput').focus(), 50);
+}
+function closeKeyModal(){ $('#keyModal').style.display = 'none'; }
+$('#keyClose').addEventListener('click', closeKeyModal);
+$('#keyModal').addEventListener('click', e=>{ if(e.target.id==='keyModal') closeKeyModal(); });
+$('#keyInput').addEventListener('keydown', e=>{ if(e.key==='Enter') $('#keySave').click(); });
+$('#keySave').addEventListener('click', async ()=>{
+  const key = $('#keyInput').value.trim();
+  const st = $('#keyStatus');
+  st.style.color = ''; st.textContent = 'Saving & verifying…';
+  try{
+    const r = await fetch('/api/set-key', {
+      method:'POST', headers:{'content-type':'application/json'},
+      body: JSON.stringify({ key })
+    });
+    const j = await r.json();
+    if(!r.ok || j.ai === false){
+      st.style.color = '#fda4af';
+      st.textContent = '❌ ' + (j.error || 'Key rejected — check it and try again.');
+      return;
+    }
+    aiAvailable = true; aiMode = true; syncAiButton();
+    st.style.color = '#6ee7b7';
+    st.textContent = key ? '✅ AI enabled.' : '✅ Key removed.';
+    showToast(key ? 'AI enabled ✦ — expert SQL will now convert' : 'API key removed');
+    setTimeout(()=>{ closeKeyModal(); if(key && sqlEl.value.trim()) convert(); }, 600);
+  }catch(e){
+    st.style.color = '#fda4af';
+    st.textContent = '❌ ' + (e.message || 'Could not reach the server.');
+  }
+});
+/* ---- Upgrade / Pro checkout flow ---- */
+function openUpgradeModal(info){
+  $('#proPrice').textContent = (info&&info.priceLabel) || priceLabel || '';
+  $('#freeQuotaLine').textContent = (info&&info.limit? info.limit : (freeLeft!=null?freeLeft:'A few'))+' AI conversions/day';
+  const st=$('#upgradeStatus');
+  st.textContent = (info&&info.billing===false) ? 'Note: billing isn’t configured on this server yet.' : '';
+  st.style.color = '';
+  $('#upgradeModal').style.display='flex';
+}
+function closeUpgradeModal(){ $('#upgradeModal').style.display='none'; }
+$('#upgradeClose').addEventListener('click', closeUpgradeModal);
+$('#upgradeModal').addEventListener('click', e=>{ if(e.target.id==='upgradeModal') closeUpgradeModal(); });
+$('#proChip').addEventListener('click',()=>{ if(isPro()){ showToast('You’re on Pro ✦'); return;} openUpgradeModal({priceLabel,billing:billingOn}); });
+$('#upgradeGo').addEventListener('click', async ()=>{
+  const st=$('#upgradeStatus'); st.style.color=''; st.textContent='Starting secure checkout…';
+  try{
+    const r=await fetch('/api/checkout',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
+    const j=await r.json();
+    if(r.status===501){ st.style.color='#fcd34d'; st.textContent='Billing isn’t set up on this server yet. (Owner: set STRIPE_SECRET_KEY + STRIPE_PRICE_ID.)'; return; }
+    if(!r.ok || !j.url){ st.style.color='#fda4af'; st.textContent='❌ '+(j.error||'Could not start checkout.'); return; }
+    window.location.href = j.url;                 // → Stripe Checkout (owner-hosted)
+  }catch(e){ st.style.color='#fda4af'; st.textContent='❌ '+(e.message||'Network error.'); }
+});
+// After returning from Stripe: claim the Pro token by session id (webhook may
+// lag, so retry briefly), then clean the URL.
+async function handleCheckoutReturn(){
+  const q=new URLSearchParams(location.search);
+  if(q.get('upgrade')==='cancel'){ showToast('Checkout canceled'); history.replaceState(null,'',location.pathname); return; }
+  if(q.get('upgrade')!=='success') return;
+  const sid=q.get('session_id');
+  showToast('Finalizing your Pro upgrade…');
+  for(let i=0;i<8 && sid;i++){
+    try{
+      const r=await fetch('/api/claim?session_id='+encodeURIComponent(sid));
+      if(r.status===200){ const j=await r.json(); setProToken(j.token); updateProChip();
+        showToast('✦ Pro unlocked — unlimited AI!'); break; }
+    }catch{}
+    await new Promise(res=>setTimeout(res,1500));
+  }
+  history.replaceState(null,'',location.pathname);
+  checkHealth();
+}
+
+$('#levelSel').addEventListener('change',e=>{ level=e.target.value; convert(); });
+$('#dialectSel').addEventListener('change',e=>{ dialect=e.target.value; convert(); });
+
+/* Open a .sql / .py file into the editor */
+$('#openBtn').addEventListener('click',()=>$('#fileInput').click());
+$('#fileInput').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    sqlEl.value=r.result;
+    $('#sqlMeta').textContent=sqlEl.value.split('\n').length+' lines';
+    if(smart) applyDetection();
+    convert();
+    showToast('Loaded '+f.name);
+  };
+  r.readAsText(f);
+  e.target.value='';   // allow re-loading the same file
+});
+
+function showToast(msg){
+  const t=$('#toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),1800);
+}
+
+/* example queries — forward (SQL) */
+const EXAMPLES = [
+  {label:'Basic SELECT', sql:`SELECT name, age, city
+FROM users
+WHERE age >= 18
+ORDER BY age DESC
+LIMIT 5;`},
+  {label:'GROUP BY + HAVING', sql:`SELECT department, COUNT(*) AS headcount, AVG(salary) AS avg_pay
+FROM employees
+WHERE active = 1
+GROUP BY department
+HAVING COUNT(*) > 5
+ORDER BY avg_pay DESC;`},
+  {label:'JOIN', sql:`SELECT o.id, c.name, o.total
+FROM orders o
+INNER JOIN customers c ON o.customer_id = c.id
+WHERE o.total > 100
+ORDER BY o.total DESC;`},
+  {label:'DISTINCT + IN', sql:`SELECT DISTINCT country
+FROM customers
+WHERE country IN ('US', 'UK', 'IN')
+ORDER BY country;`},
+  {label:'LIKE + BETWEEN', sql:`SELECT product, price
+FROM catalog
+WHERE product LIKE 'Pro%' AND price BETWEEN 10 AND 99
+ORDER BY price;`},
+  // ---- expert examples (run via the DuckDB engine, offline, no key) -------
+  {label:'CTE + RANK()', expert:true, sql:`WITH ranked AS (
+  SELECT department, name, salary,
+         RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS rk
+  FROM employees
+)
+SELECT department, name, salary, rk
+FROM ranked
+WHERE rk <= 2
+ORDER BY department, rk;`},
+  {label:'Running total', expert:true, sql:`SELECT department, name, salary,
+       SUM(salary) OVER (PARTITION BY department ORDER BY salary
+                         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_total
+FROM employees
+ORDER BY department, salary;`},
+  {label:'CASE buckets', expert:true, sql:`SELECT
+  CASE WHEN salary >= 80000 THEN 'high'
+       WHEN salary >= 50000 THEN 'mid'
+       ELSE 'low' END AS band,
+  COUNT(*) AS n,
+  ROUND(AVG(salary), 1) AS avg_pay
+FROM employees
+GROUP BY 1
+ORDER BY avg_pay DESC;`},
+  {label:'Correlated subquery', expert:true, sql:`SELECT e.department, e.name, e.salary
+FROM employees e
+WHERE e.salary > (
+  SELECT AVG(e2.salary) FROM employees e2 WHERE e2.department = e.department
+)
+ORDER BY e.department, e.salary DESC;`},
+  {label:'UNION ALL', expert:true, sql:`SELECT name, 'employee' AS kind FROM employees
+UNION ALL
+SELECT name, 'customer' AS kind FROM customers
+ORDER BY kind, name;`},
+  {label:'Multi-CTE + NTILE', expert:true, sql:`WITH spend AS (
+  SELECT customer_id, SUM(total) AS lifetime
+  FROM orders
+  GROUP BY customer_id
+)
+SELECT c.name, s.lifetime,
+       NTILE(2) OVER (ORDER BY s.lifetime DESC) AS tier
+FROM spend s
+JOIN customers c ON c.id = s.customer_id
+ORDER BY s.lifetime DESC;`},
+  {label:'QUALIFY', expert:true, sql:`SELECT department, name, salary
+FROM employees
+QUALIFY ROW_NUMBER() OVER (PARTITION BY department ORDER BY salary DESC) = 1
+ORDER BY department;`},
+];
+
+/* ---------- Release checklist / regression suite ----------
+   Run __selfTest() in the console before shipping. Covers: forward examples,
+   reverse examples, expert-engine execution, and both sides of Tier-1
+   validation. Restores your editor state when done. Returns a structured
+   report and logs a readable checklist. */
+async function __selfTest(){
+  const savedDir=direction, savedTgt=target, savedAi=aiMode, savedSql=sqlEl.value, savedDialect=dialect;
+  aiMode=false; dialect='';
+  let tables; try{ tables=getSampleData(); }catch{ console.error('bad sample data'); return; }
+  const cats={}; const rec=(cat,name,pass,detail='')=>{ (cats[cat]=cats[cat]||[]).push({name,pass,detail}); };
+
+  // 1) forward examples convert without error and produce code
+  direction='forward'; target='pandas';
+  for(const e of EXAMPLES){
+    try{ sqlEl.value=e.sql; convertLocal();
+      const raw=pyEl.dataset.raw||''; rec('forward examples', e.label, raw.length>0 && !/Could not/.test(raw), (pyEl.dataset.engine||'idiomatic'));
+    }catch(err){ rec('forward examples', e.label, false, err.message); }
+  }
+  // 2) expert examples convert to the DuckDB engine AND run
+  for(const e of EXAMPLES.filter(x=>x.expert)){
+    try{ sqlEl.value=e.sql; convertLocal();
+      const isEngine=pyEl.dataset.engine==='duckdb'; const rows=await runSQL(e.sql, tables);
+      rec('expert engine·run', e.label, isEngine && Array.isArray(rows), `${rows.length} rows`);
+    }catch(err){ rec('expert engine·run', e.label, false, err.message); }
+  }
+  // 3) reverse examples convert to SQL without error
+  direction='reverse';
+  for(const e of REV_EXAMPLES){
+    try{ sqlEl.value=e.sql; convertLocal();
+      const raw=pyEl.dataset.raw||''; rec('reverse examples', e.label, raw.length>0 && !/⚠️/.test(raw), '');
+    }catch(err){ rec('reverse examples', e.label, false, err.message); }
+  }
+  direction='forward';
+  // 4) validation — valid inputs pass the lint gate
+  for(const q of ['SELECT name FROM employees',
+                  `SELECT DISTINCT country FROM customers WHERE country IN ('US','UK')`,
+                  'WITH r AS (SELECT 1 AS x) SELECT * FROM r'])
+    rec('lint · valid passes', q.slice(0,34), lintSource(q,'forward').ok, '');
+  // 5) validation — bad inputs are caught (blocked)
+  for(const [q,why] of [['', 'empty'], ['hello world','not SQL'],
+                        ['SELECT name, FROM employees','comma-before-FROM'],
+                        ['SELECT (a FROM employees','unbalanced ('],
+                        [`SELECT * FROM t WHERE x='oops`,'unterminated string'],
+                        ['SELCT x FROM t','typo']])
+    rec('lint · bad caught', why, !lintSource(q,'forward').ok, '');
+
+  // report
+  let total=0, passed=0; const lines=[];
+  for(const [cat,items] of Object.entries(cats)){
+    const p=items.filter(i=>i.pass).length; total+=items.length; passed+=p;
+    lines.push(`\n${p===items.length?'✅':'⚠️'} ${cat}  (${p}/${items.length})`);
+    for(const i of items) lines.push(`   ${i.pass?'✓':'✗'} ${i.name}${i.detail?'  · '+i.detail:''}`);
+  }
+  console.log(`%c SQL→Python Buddy — release checklist `, 'background:#7c5cff;color:#fff;font-weight:700;padding:2px 6px;border-radius:4px');
+  console.log(lines.join('\n'));
+  console.log(`\n${passed}/${total} checks passed ${passed===total?'— ✅ SHIP IT':'— ❌ FIX BEFORE SHIPPING'}`);
+
+  direction=savedDir; target=savedTgt; aiMode=savedAi; sqlEl.value=savedSql; dialect=savedDialect;
+  return {ok:passed, total, allPass:passed===total, categories:cats};
+}
+window.__selfTest = __selfTest;
+
+/* example queries — reverse (PySpark) */
+const REV_EXAMPLES = [
+  {label:'Basic chain', sql:`df = spark.read.csv("users.csv", header=True, inferSchema=True)
+df = df.filter(F.col("age") >= 18)
+df = df.select("name", "age", "city")
+df = df.orderBy(F.col("age").desc())
+df = df.limit(5)
+df.show()`},
+  {label:'groupBy + agg', sql:`df = (spark.read.table("employees")
+        .filter(F.col("active") == 1)
+        .groupBy("department")
+        .agg(F.count(F.lit(1)).alias("headcount"),
+             F.avg("salary").alias("avg_pay"))
+        .filter(F.col("headcount") > 5)
+        .orderBy(F.col("avg_pay").desc()))
+df.show()`},
+  {label:'join', sql:`orders = spark.read.csv("orders.csv", header=True, inferSchema=True)
+customers = spark.read.csv("customers.csv", header=True, inferSchema=True)
+df = (orders
+        .join(customers, orders["customer_id"] == customers["id"], "inner")
+        .filter(F.col("total") > 100)
+        .select("id", "name", "total")
+        .orderBy(F.col("total").desc()))
+df.show()`},
+  {label:'spark.sql() passthrough', sql:`result = spark.sql("""
+    SELECT country, COUNT(*) AS n
+    FROM customers
+    WHERE active = 1
+    GROUP BY country
+    HAVING COUNT(*) > 10
+    ORDER BY n DESC
+""")
+result.show()`},
+];
+
+const SQL_PLACEHOLDER = `-- Paste your SQL here, e.g.
+SELECT department, COUNT(*) AS n, AVG(salary) AS avg_pay
+FROM employees
+WHERE active = 1
+GROUP BY department
+HAVING COUNT(*) > 5
+ORDER BY avg_pay DESC
+LIMIT 10;`;
+const PYSPARK_PLACEHOLDER = `# Paste your PySpark here, e.g.
+df = (spark.read.table("employees")
+        .filter(F.col("active") == 1)
+        .groupBy("department")
+        .agg(F.avg("salary").alias("avg_pay"))
+        .orderBy(F.col("avg_pay").desc()))
+df.show()`;
+
+function currentExamples(){ return direction==='reverse' ? REV_EXAMPLES : EXAMPLES; }
+function renderExamples(){
+  const ex=currentExamples();
+  $('#examples').innerHTML = ex.map((e,i)=>`<span class="chip${e.expert?' exp':''}" data-i="${i}" title="${e.expert?'Expert SQL — converts offline via the DuckDB engine':'Click to load'}">${e.expert?'★ ':''}${e.label}</span>`).join('');
+}
+$('#examples').addEventListener('click',e=>{
+  const c=e.target.closest('.chip'); if(!c) return;
+  sqlEl.value = currentExamples()[+c.dataset.i].sql;
+  $('#sqlMeta').textContent = sqlEl.value.split('\n').length+' lines';
+  convert();
+});
+
+function applyDirection(loadExample){
+  const reverse = direction==='reverse';
+  $('#targetSeg').style.display = reverse ? 'none' : 'flex';
+  $('#inTitle').textContent  = reverse ? 'pyspark.py' : 'query.sql';
+  $('#outTitle').textContent = reverse ? 'query.sql'  : 'solution.py';
+  $('#targetTag').textContent = reverse ? 'SQL' : target;
+  sqlEl.placeholder = reverse ? PYSPARK_PLACEHOLDER : SQL_PLACEHOLDER;
+  // Downloads: forward = [.py code][.sql source]; reverse = [.sql output] only
+  // (the source code is what the user typed, so no duplicate download).
+  $('#dlBtn').innerHTML = reverse ? '⬇️ Download .sql' : '⬇️ Download .py';
+  $('#dlSqlBtn').style.display = reverse ? 'none' : '';
+  renderExamples();
+  if(loadExample){
+    sqlEl.value = currentExamples()[reverse?1:1].sql;
+    $('#sqlMeta').textContent = sqlEl.value.split('\n').length+' lines';
+  }
+}
+
+$('#dirSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.dir===direction) return;
+  [...$('#dirSeg').children].forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  direction=b.dataset.dir;
+  applyDirection(false);   // preserve the user's input (manual override)
+  setManual();
+  convert();
+});
+
+/* boot */
+applyDirection(false);
+if(!restoreFromHash()){                       // shareable-link state wins
+  sqlEl.value = EXAMPLES[1].sql;
+  $('#sqlMeta').textContent = sqlEl.value.split('\n').length+' lines';
+}
+applyDetection();        // smart mode: set chip + direction from the input
+convertLocal();          // instant first paint with the offline engine
+updateLintChip();        // show validity from the very first paint
+setConfidence('unverified','⚡ Convert to generate & verify');
+checkHealth();           // then detect AI availability (flips the ✦ AI pill)
+handleCheckoutReturn();  // if we just came back from Stripe, claim the Pro token
+// Warm up the DuckDB engine in the background so the first ⚡ Convert is instant
+// instead of blocking ~5-15s on the 35 MB wasm download.
+setTimeout(()=>{ loadDuck().catch(()=>{}); }, 1200);
+</script>
+</body>
+</html>

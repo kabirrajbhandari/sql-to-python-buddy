@@ -1,0 +1,12 @@
+# Secrets — NEVER commit these
+.anthropic-key
+.licenses.json
+.env
+*.key
+
+# Node / OS junk
+node_modules/
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
